@@ -21,6 +21,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.VolumeOff
 import androidx.compose.material.icons.rounded.Error
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Refresh
@@ -277,7 +278,7 @@ private fun CameraTile(
                 )
                 if (muted && isFocused) {
                     Icon(
-                        imageVector = Icons.Rounded.VolumeOff,
+                        imageVector = Icons.AutoMirrored.Rounded.VolumeOff,
                         contentDescription = stringResource(R.string.muted),
                         tint = Color.White,
                         modifier = Modifier

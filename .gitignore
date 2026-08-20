@@ -1,0 +1,66 @@
+# Gradle
+.gradle/
+**/build/
+
+# Local configuration
+local.properties
+
+# IntelliJ IDEA
+.idea/
+*.iml
+*.ipr
+*.iws
+
+# Android Studio
+.externalNativeBuild/
+.cxx/
+
+# Kotlin
+.kotlin/
+
+# Java
+*.class
+
+# Generated files
+gen/
+out/
+
+# Keystore files
+*.jks
+*.keystore
+
+# Native build
+.externalNativeBuild/
+.cxx/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Temporary files
+*.tmp
+*.swp
+*.swo
+
+# Firebase / Google services
+# Uncomment if these contain environment-specific secrets:
+# google-services.json
+
+# Android Studio captures
+captures/
+
+# Build outputs
+*.apk
+*.aab
+*.apks
+*.aab.zip
+
+# Navigation / profiling
+/navigation.xml
+/.navigation/
+
+# Version control
+*.orig

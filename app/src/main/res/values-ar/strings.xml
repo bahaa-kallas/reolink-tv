@@ -1,0 +1,45 @@
+<resources>
+    <string name="app_name">Reolink TV</string>
+
+    <string name="camera_offline">غير متصل</string>
+    <string name="camera_connecting">جارٍ الاتصال…</string>
+    <string name="camera_authentication_failed">فشلت المصادقة</string>
+    <string name="camera_check_credentials">تحقق من بيانات الدخول المحفوظة</string>
+    <string name="camera_connection_failed">فشل الاتصال</string>
+    <string name="camera_discovered">بانتظار الاتصال</string>
+
+    <string name="finding_cameras">جارٍ البحث عن الكاميرات…</string>
+    <string name="no_cameras">لم يتم العثور على كاميرات</string>
+    <string name="no_cameras_hint">تأكد من أن جهازك على نفس شبكة الكاميرات.</string>
+
+    <string name="settings">الإعدادات</string>
+    <string name="credentials">بيانات الدخول</string>
+    <string name="cameras">الكاميرات</string>
+    <string name="language">اللغة</string>
+    <string name="diagnostics">التشخيصات</string>
+    <string name="rediscover">إعادة البحث عن الكاميرات</string>
+    <string name="view_logs">عرض السجلات</string>
+
+    <string name="logs">السجلات</string>
+    <string name="log_file">ملف السجل</string>
+    <string name="logs_hint">الأحدث أولاً. يتم الاحتفاظ بملفات السجل لمدة 14 يوماً.</string>
+    <string name="clear_logs">مسح</string>
+
+    <string name="add_credential">إضافة بيانات دخول</string>
+    <string name="edit_credential">تعديل بيانات الدخول</string>
+    <string name="delete_credential">حذف بيانات الدخول</string>
+    <string name="username">اسم المستخدم</string>
+    <string name="password">كلمة المرور</string>
+    <string name="save">حفظ</string>
+    <string name="cancel">إلغاء</string>
+    <string name="delete">حذف</string>
+    <string name="no_credentials">لا توجد بيانات دخول</string>
+    <string name="no_credentials_hint">أضف اسم مستخدم وكلمة مرور للاتصال بالكاميرات.</string>
+
+    <string name="back">رجوع</string>
+    <string name="mute">كتم الصوت</string>
+    <string name="unmute">إلغاء كتم الصوت</string>
+    <string name="muted">صامت</string>
+    <string name="english">English</string>
+    <string name="arabic">العربية</string>
+</resources>

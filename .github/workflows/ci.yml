@@ -1,0 +1,162 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-and-release:
+    if: ${{ !contains(github.event.head_commit.message, '[skip ci]') }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Bump version
+        id: bump
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+
+            const commits = (context.payload && context.payload.commits) || [];
+            let messages = commits.map((c) => (c && c.message) || '').filter(Boolean);
+            if (!messages.length && context.payload && context.payload.head_commit) {
+              messages = [context.payload.head_commit.message || ''];
+            }
+            if (!messages.length) messages = ['chore: ci'];
+
+            const ORDER = { patch: 0, minor: 1, major: 2 };
+
+            function classify(subject) {
+              const text = (subject || '').trim();
+              if (!text) return 'patch';
+              const title = text.split('\n')[0].trim();
+              const match = title.match(/^([A-Za-z0-9_-]+)(\([^)]*\))?(!)?:/);
+              if (!match) return 'patch';
+              const type = match[1].toLowerCase();
+              if (match[3] === '!' || /BREAKING[ -]CHANGE:/.test(text)) return 'major';
+              if (type === 'feat') return 'minor';
+              return 'patch';
+            }
+
+            let level = 'patch';
+            for (const message of messages) {
+              const candidate = classify(message);
+              if (ORDER[candidate] > ORDER[level]) level = candidate;
+            }
+
+            const versionFile = 'app/build.gradle.kts';
+            let text = fs.readFileSync(versionFile, 'utf8');
+
+            const nameMatch = text.match(/versionName\s*=\s*"([^"]+)"/);
+            const codeMatch = text.match(/versionCode\s*=\s*(\d+)/);
+            const oldName = nameMatch ? nameMatch[1] : '0.0.0';
+            const oldCode = codeMatch ? parseInt(codeMatch[1], 10) : 0;
+
+            function parseVersion(name) {
+              const m = String(name || '').replace(/^v/, '').match(/^(\d+)\.(\d+)\.(\d+)/);
+              return m ? { major: +m[1], minor: +m[2], patch: +m[3] } : null;
+            }
+            function cmp(a, b) {
+              return a.major - b.major || a.minor - b.minor || a.patch - b.patch;
+            }
+
+            let base = parseVersion(oldName) || { major: 0, minor: 0, patch: 0 };
+            try {
+              const { data: releases } = await github.rest.repos.listReleases({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                per_page: 100,
+              });
+              const tags = (releases || []).map((r) => parseVersion(r.tag_name)).filter(Boolean);
+              tags.sort(cmp);
+              if (tags.length && cmp(tags[tags.length - 1], base) > 0) base = tags[tags.length - 1];
+            } catch (err) {
+              core.warning(`Could not read existing releases: ${err.message}`);
+            }
+
+            let { major, minor, patch } = base;
+            if (level === 'major') { major += 1; minor = 0; patch = 0; }
+            else if (level === 'minor') { minor += 1; patch = 0; }
+            else { patch += 1; }
+            const newName = `${major}.${minor}.${patch}`;
+            const newCode = oldCode + 1;
+
+            text = text.replace(/versionName\s*=\s*"[^"]*"/, `versionName = "${newName}"`);
+            text = text.replace(/versionCode\s*=\s*\d+/, `versionCode = ${newCode}`);
+            fs.writeFileSync(versionFile, text);
+
+            core.setOutput('bump', level);
+            core.setOutput('old_version', oldName);
+            core.setOutput('new_version', newName);
+            core.setOutput('version_code', String(newCode));
+            core.notice(`Bump ${level}: ${oldName} -> ${newName} (code ${newCode})`);
+
+      - name: Build debug APK
+        run: ./gradlew :app:assembleDebug
+
+      - name: Commit and tag version
+        env:
+          NEW_VERSION: ${{ steps.bump.outputs.new_version }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add app/build.gradle.kts
+          git commit -m "chore: bump version to v${NEW_VERSION} [skip ci]" || echo "nothing to commit"
+          git tag "v${NEW_VERSION}"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
+          git push origin "v${NEW_VERSION}"
+
+      - name: Create release and upload APK
+        uses: actions/github-script@v7
+        env:
+          NEW_VERSION: ${{ steps.bump.outputs.new_version }}
+        with:
+          script: |
+            const fs = require('fs');
+            const version = process.env.NEW_VERSION;
+            const tag = `v${version}`;
+            const apkPath = 'app/build/outputs/apk/debug/app-debug.apk';
+
+            const release = await github.rest.repos.createRelease({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              tag_name: tag,
+              name: tag,
+              generate_release_notes: true,
+            });
+
+            const apk = fs.readFileSync(apkPath);
+            await github.rest.repos.uploadReleaseAsset({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              release_id: release.data.id,
+              name: 'app-debug.apk',
+              data: apk,
+              headers: {
+                'content-type': 'application/vnd.android.package-archive',
+              },
+            });
+
+            core.setOutput('release_url', release.data.html_url);
+            core.notice(`Published ${tag} with asset app-debug.apk`);

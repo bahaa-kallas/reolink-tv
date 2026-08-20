@@ -42,4 +42,17 @@
     <string name="muted">صامت</string>
     <string name="english">English</string>
     <string name="arabic">العربية</string>
+
+    <string name="updates">التحديثات</string>
+    <string name="current_version">الإصدار الحالي</string>
+    <string name="check_for_updates">التحقق من وجود تحديثات</string>
+    <string name="checking_updates">جارٍ التحقق من التحديثات…</string>
+    <string name="up_to_date">أنت على أحدث إصدار</string>
+    <string name="update_available">يتوفر تحديث</string>
+    <string name="no_releases_found">لم يتم العثور على إصدارات</string>
+    <string name="available_releases">الإصدارات المتاحة</string>
+    <string name="install">تثبيت</string>
+    <string name="installing">جارٍ التثبيت…</string>
+    <string name="download_failed">فشل التنزيل</string>
+    <string name="check_failed">فشل التحقق</string>
 </resources>

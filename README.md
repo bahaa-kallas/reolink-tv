@@ -24,6 +24,8 @@ It is optimized for the Reolink **RLC-520A** on a home network.
 - English (LTR) and Arabic (RTL) localization.
 - Settings screen (credentials, cameras, language) and an in-app log viewer with
   14-day session log files.
+- Check for updates: lists releases from the GitHub repo, checks for a newer
+  version, and downloads + installs a chosen APK (latest or a specific version).
 
 ## Architecture
 
@@ -36,6 +38,7 @@ Ports & Adapters (hexagonal). Manual DI only — no Hilt/Dagger/Koin.
 :adapters:persistence-android DataStore + kotlinx.serialization
 :adapters:credentials-android Android Keystore (AES/GCM) + DataStore
 :adapters:video-android       Media3/ExoPlayer RTSP
+:adapters:updates-github      GitHub releases API + APK download — plain JVM
 ```
 
 - `core` knows **what** needs to happen (reconciliation, credential selection, use cases,

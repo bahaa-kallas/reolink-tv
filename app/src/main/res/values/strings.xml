@@ -42,4 +42,17 @@
     <string name="muted">Muted</string>
     <string name="english">English</string>
     <string name="arabic">العربية</string>
+
+    <string name="updates">Updates</string>
+    <string name="current_version">Current version</string>
+    <string name="check_for_updates">Check for updates</string>
+    <string name="checking_updates">Checking for updates…</string>
+    <string name="up_to_date">You are up to date</string>
+    <string name="update_available">Update available</string>
+    <string name="no_releases_found">No releases found</string>
+    <string name="available_releases">Available versions</string>
+    <string name="install">Install</string>
+    <string name="installing">Installing…</string>
+    <string name="download_failed">Download failed</string>
+    <string name="check_failed">Check failed</string>
 </resources>

@@ -10,6 +10,9 @@ android {
         versionCode = 2
         versionName = "0.1.1"
     }
+    buildFeatures {
+        buildConfig = true
+    }
     buildTypes {
         release {
             isMinifyEnabled = false
@@ -23,6 +26,7 @@ dependencies {
     implementation(project(":adapters:persistence-android"))
     implementation(project(":adapters:credentials-android"))
     implementation(project(":adapters:video-android"))
+    implementation(project(":adapters:updates-github"))
 
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)

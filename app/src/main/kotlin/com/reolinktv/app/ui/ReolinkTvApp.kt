@@ -6,15 +6,18 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.reolinktv.app.BuildConfig
 import com.reolinktv.app.LanguageManager
 import com.reolinktv.app.di.AppContainer
 import com.reolinktv.app.ui.logs.LogsScreen
 import com.reolinktv.app.ui.settings.SettingsScreen
 import com.reolinktv.app.ui.settings.SettingsViewModel
+import com.reolinktv.app.ui.updates.UpdatesScreen
+import com.reolinktv.app.ui.updates.UpdatesViewModel
 import com.reolinktv.app.ui.wall.CameraWallScreen
 import com.reolinktv.app.ui.wall.CameraWallViewModel
 
-private enum class Screen { WALL, SETTINGS, LOGS }
+private enum class Screen { WALL, SETTINGS, LOGS, UPDATES }
 
 @Composable
 fun ReolinkTvApp(container: AppContainer) {
@@ -29,6 +32,15 @@ fun ReolinkTvApp(container: AppContainer) {
     }
     val settingsViewModel: SettingsViewModel = viewModel {
         SettingsViewModel(container.credentialStore)
+    }
+    val updatesViewModel: UpdatesViewModel = viewModel {
+        UpdatesViewModel(
+            releaseSource = container.releaseSource,
+            checkUseCase = container.checkForUpdatesUseCase,
+            apkInstaller = container.apkInstaller,
+            logger = container.logger,
+            currentVersion = BuildConfig.VERSION_NAME,
+        )
     }
 
     var screen by rememberSaveable { mutableStateOf(Screen.WALL.name) }
@@ -49,6 +61,7 @@ fun ReolinkTvApp(container: AppContainer) {
                 screen = Screen.WALL.name
             },
             onOpenLogs = { screen = Screen.LOGS.name },
+            onOpenUpdates = { screen = Screen.UPDATES.name },
             onBack = { screen = Screen.WALL.name },
         )
 
@@ -56,6 +69,11 @@ fun ReolinkTvApp(container: AppContainer) {
             entries = container.logger.entries,
             logFilePath = container.logger.logFilePath,
             onClear = { container.logger.clear() },
+            onBack = { screen = Screen.SETTINGS.name },
+        )
+
+        Screen.UPDATES.name -> UpdatesScreen(
+            viewModel = updatesViewModel,
             onBack = { screen = Screen.SETTINGS.name },
         )
     }

@@ -7,6 +7,7 @@ import com.reolinktv.core.domain.model.ConnectionStatus
 import com.reolinktv.core.domain.model.CredentialId
 import com.reolinktv.core.domain.model.CredentialPair
 import com.reolinktv.core.domain.model.DiscoveredCamera
+import com.reolinktv.core.domain.model.ReleaseInfo
 import kotlin.time.Instant
 
 /** Discovers cameras on the local network. Implementation owns the wire protocol. */
@@ -36,4 +37,9 @@ interface CameraConnectionPort {
 
 fun interface Clock {
     fun now(): Instant
+}
+
+/** Lists available app releases. Implementation owns the remote source. */
+interface ReleaseSource {
+    suspend fun listReleases(): List<ReleaseInfo>
 }

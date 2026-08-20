@@ -45,6 +45,7 @@ fun SettingsScreen(
     onLanguageSelected: (String) -> Unit,
     onRediscover: () -> Unit,
     onOpenLogs: () -> Unit,
+    onOpenUpdates: () -> Unit,
     onBack: () -> Unit,
 ) {
     BackHandler(onBack = onBack)
@@ -139,6 +140,22 @@ fun SettingsScreen(
             FocusableRow(
                 onClick = { onLanguageSelected(LanguageManager.AR) },
                 content = { LanguageLabel(stringResource(R.string.arabic), currentLanguage == LanguageManager.AR) },
+            )
+        }
+
+        item(key = "updates-header") {
+            SectionTitle(stringResource(R.string.updates))
+        }
+        item(key = "check-for-updates") {
+            FocusableRow(
+                onClick = onOpenUpdates,
+                content = {
+                    Text(
+                        text = stringResource(R.string.check_for_updates),
+                        color = MaterialTheme.colorScheme.primary,
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                },
             )
         }
 

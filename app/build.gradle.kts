@@ -7,8 +7,8 @@ android {
     namespace = "com.reolinktv.app"
     defaultConfig {
         applicationId = "com.reolinktv.app"
-        versionCode = 4
-        versionName = "0.3.0"
+        versionCode = 5
+        versionName = "0.3.1"
     }
     buildFeatures {
         buildConfig = true

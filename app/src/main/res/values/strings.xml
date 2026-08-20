@@ -55,4 +55,6 @@
     <string name="installing">Installing…</string>
     <string name="download_failed">Download failed</string>
     <string name="check_failed">Check failed</string>
+    <string name="updates_requires_internet">An internet connection is required to check for updates and download new versions.</string>
+    <string name="no_releases_hint">Make sure this device is connected to a network with internet access.</string>
 </resources>

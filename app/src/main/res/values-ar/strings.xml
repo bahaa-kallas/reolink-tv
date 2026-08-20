@@ -55,4 +55,6 @@
     <string name="installing">جارٍ التثبيت…</string>
     <string name="download_failed">فشل التنزيل</string>
     <string name="check_failed">فشل التحقق</string>
+    <string name="updates_requires_internet">يلزم الاتصال بالإنترنت للتحقق من التحديثات وتنزيل الإصدارات الجديدة.</string>
+    <string name="no_releases_hint">تأكد من اتصال هذا الجهاز بشبكة لديها وصول إلى الإنترنت.</string>
 </resources>

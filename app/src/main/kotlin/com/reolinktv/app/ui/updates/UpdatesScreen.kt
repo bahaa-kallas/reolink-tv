@@ -75,6 +75,25 @@ fun UpdatesScreen(
                 )
             }
 
+            item(key = "internet-hint") {
+                Row(
+                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.Top,
+                ) {
+                    Text(
+                        text = "ⓘ",
+                        color = Color(0xFFB0B3B8),
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.padding(end = 8.dp),
+                    )
+                    Text(
+                        text = stringResource(R.string.updates_requires_internet),
+                        color = Color(0xFFB0B3B8),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+            }
+
             item(key = "check") {
                 FocusableRow(
                     onClick = viewModel::check,
@@ -148,12 +167,20 @@ fun UpdatesScreen(
 
             if (state.releases.isEmpty() && !state.isChecking) {
                 item(key = "no-releases") {
-                    Text(
-                        text = stringResource(R.string.no_releases_found),
-                        color = Color(0xFFB0B3B8),
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
-                    )
+                    Column(modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp)) {
+                        Text(
+                            text = stringResource(R.string.no_releases_found),
+                            color = Color(0xFFB0B3B8),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                        if (state.checkError != null) {
+                            Text(
+                                text = stringResource(R.string.no_releases_hint),
+                                color = Color(0xFFB0B3B8),
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
+                    }
                 }
             }
 

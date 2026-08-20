@@ -5,6 +5,7 @@ import com.reolinktv.core.ports.Logger
 import com.reolinktv.core.ports.ReleaseSource
 import java.io.File
 import java.io.FileOutputStream
+import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URI
 import kotlinx.coroutines.Dispatchers
@@ -40,11 +41,19 @@ class GitHubReleaseSource(
         destination.parentFile?.mkdirs()
         val connection = (URI(url).toURL().openConnection() as HttpURLConnection).apply {
             requestMethod = "GET"
+            instanceFollowRedirects = true
             connectTimeout = CONNECT_TIMEOUT_MILLIS
             readTimeout = READ_TIMEOUT_MILLIS
             setRequestProperty("Accept", "application/octet-stream")
+            setRequestProperty("User-Agent", USER_AGENT)
         }
         try {
+            val code = connection.responseCode
+            if (code !in 200..299) {
+                val message = connection.errorStream?.bufferedReader()?.use { it.readText() }?.take(MAX_ERROR_BODY)
+                throw IOException("HTTP $code from $url${message?.let { ": $it" } ?: ""}")
+            }
+            logger?.info(TAG, "downloading ${connection.url} (${connection.contentLengthLong} bytes)")
             val total = connection.contentLengthLong
             var downloaded = 0L
             connection.inputStream.use { input ->
@@ -68,14 +77,16 @@ class GitHubReleaseSource(
     private fun fetch(url: String): String? {
         val connection = (URI(url).toURL().openConnection() as HttpURLConnection).apply {
             requestMethod = "GET"
+            instanceFollowRedirects = true
             connectTimeout = CONNECT_TIMEOUT_MILLIS
             readTimeout = READ_TIMEOUT_MILLIS
             setRequestProperty("Accept", "application/vnd.github+json")
-            setRequestProperty("User-Agent", "reolink-tv")
+            setRequestProperty("User-Agent", USER_AGENT)
         }
         return try {
-            if (connection.responseCode != HttpURLConnection.HTTP_OK) {
-                logger?.warn(TAG, "GitHub API returned ${connection.responseCode} for $url")
+            val code = connection.responseCode
+            if (code != HttpURLConnection.HTTP_OK) {
+                logger?.warn(TAG, "GitHub API returned $code for $url")
                 null
             } else {
                 connection.inputStream.bufferedReader().use { it.readText() }
@@ -93,5 +104,7 @@ class GitHubReleaseSource(
         const val CONNECT_TIMEOUT_MILLIS = 15_000
         const val READ_TIMEOUT_MILLIS = 60_000
         const val BUFFER_SIZE = 16 * 1024
+        const val MAX_ERROR_BODY = 500
+        const val USER_AGENT = "reolink-tv"
     }
 }

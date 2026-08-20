@@ -1,6 +1,8 @@
 <resources>
     <string name="app_name">Reolink TV</string>
+    <string name="app_tagline">كاميرات المراقبة</string>
 
+    <string name="camera_live">مباشر</string>
     <string name="camera_offline">غير متصل</string>
     <string name="camera_connecting">جارٍ الاتصال…</string>
     <string name="camera_authentication_failed">فشلت المصادقة</string>
@@ -11,6 +13,7 @@
     <string name="finding_cameras">جارٍ البحث عن الكاميرات…</string>
     <string name="no_cameras">لم يتم العثور على كاميرات</string>
     <string name="no_cameras_hint">تأكد من أن جهازك على نفس شبكة الكاميرات.</string>
+    <string name="wall_hints">OK: كتم / إلغاء الكتم   •   MENU: الإعدادات</string>
 
     <string name="settings">الإعدادات</string>
     <string name="credentials">بيانات الدخول</string>

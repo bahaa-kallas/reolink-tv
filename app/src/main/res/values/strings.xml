@@ -1,6 +1,8 @@
 <resources>
     <string name="app_name">Reolink TV</string>
+    <string name="app_tagline">Security cameras</string>
 
+    <string name="camera_live">Live</string>
     <string name="camera_offline">Offline</string>
     <string name="camera_connecting">Connecting…</string>
     <string name="camera_authentication_failed">Authentication failed</string>
@@ -11,6 +13,7 @@
     <string name="finding_cameras">Finding cameras…</string>
     <string name="no_cameras">No cameras found</string>
     <string name="no_cameras_hint">Make sure your TV is on the same network as your cameras.</string>
+    <string name="wall_hints">OK: Mute / unmute   •   MENU: Settings</string>
 
     <string name="settings">Settings</string>
     <string name="credentials">Credentials</string>

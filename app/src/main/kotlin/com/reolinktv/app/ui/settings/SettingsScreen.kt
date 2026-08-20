@@ -1,21 +1,24 @@
 package com.reolinktv.app.ui.settings
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Build
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Language
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -25,16 +28,18 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.reolinktv.app.LanguageManager
 import com.reolinktv.app.R
+import com.reolinktv.app.ui.components.CheckMark
+import com.reolinktv.app.ui.components.SectionLabel
+import com.reolinktv.app.ui.components.TvContentMaxWidth
+import com.reolinktv.app.ui.components.TvListItem
+import com.reolinktv.app.ui.components.TvScreen
 import com.reolinktv.core.domain.model.CredentialPair
 
 @Composable
@@ -54,134 +59,123 @@ fun SettingsScreen(
     var editing by remember { mutableStateOf<CredentialPair?>(null) }
     var showAddDialog by remember { mutableStateOf(false) }
 
-    LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color(0xFF0A0B0C)),
-        contentPadding = PaddingValues(bottom = 24.dp),
-    ) {
-        item(key = "title") {
-            Text(
-                text = stringResource(R.string.settings),
-                style = MaterialTheme.typography.headlineMedium,
-                color = Color.White,
-                modifier = Modifier.padding(horizontal = 24.dp, vertical = 20.dp),
-            )
-        }
+    TvScreen(title = stringResource(R.string.settings), onBack = onBack) {
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxHeight()
+                .widthIn(max = TvContentMaxWidth)
+                .fillMaxWidth(),
+            contentPadding = PaddingValues(
+                start = 20.dp,
+                end = 20.dp,
+                top = 8.dp,
+                bottom = 40.dp,
+            ),
+        ) {
+            item(key = "credentials-header") {
+                SectionLabel(stringResource(R.string.credentials))
+            }
 
-        item(key = "credentials-header") {
-            SectionTitle(stringResource(R.string.credentials))
-        }
+            if (credentials.isEmpty()) {
+                item(key = "credentials-empty") {
+                    Text(
+                        text = stringResource(R.string.no_credentials_hint),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+                    )
+                }
+            }
 
-        if (credentials.isEmpty()) {
-            item(key = "credentials-empty") {
-                Text(
-                    text = stringResource(R.string.no_credentials_hint),
-                    color = Color(0xFFB0B3B8),
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
+            items(credentials, key = { "credential-${it.id.value}" }) { credential ->
+                TvListItem(
+                    title = credential.username,
+                    icon = Icons.Rounded.Person,
+                    onClick = { editing = credential },
+                    trailing = {
+                        Icon(
+                            imageVector = Icons.Rounded.Edit,
+                            contentDescription = stringResource(R.string.edit_credential),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(start = 8.dp),
+                        )
+                    },
                 )
             }
-        }
 
-        items(credentials, key = { "credential-${it.id.value}" }) { credential ->
-            FocusableRow(
-                onClick = { editing = credential },
-                content = {
-                    Text(
-                        text = credential.username,
-                        color = Color.White,
-                        style = MaterialTheme.typography.bodyLarge,
-                        modifier = Modifier.weight(1f),
-                    )
-                },
-            )
-        }
-
-        item(key = "add-credential") {
-            FocusableRow(
-                onClick = { showAddDialog = true },
-                content = {
-                    Text(
-                        text = stringResource(R.string.add_credential),
-                        color = MaterialTheme.colorScheme.primary,
-                        style = MaterialTheme.typography.bodyLarge,
-                    )
-                },
-            )
-        }
-
-        item(key = "cameras-header") {
-            SectionTitle(stringResource(R.string.cameras))
-        }
-        item(key = "rediscover") {
-            FocusableRow(
-                onClick = onRediscover,
-                content = {
-                    Text(
-                        text = stringResource(R.string.rediscover),
-                        color = MaterialTheme.colorScheme.primary,
-                        style = MaterialTheme.typography.bodyLarge,
-                    )
-                },
-            )
-        }
-
-        item(key = "language-header") {
-            SectionTitle(stringResource(R.string.language))
-        }
-        item(key = "language-en") {
-            FocusableRow(
-                onClick = { onLanguageSelected(LanguageManager.EN) },
-                content = { LanguageLabel(stringResource(R.string.english), currentLanguage == LanguageManager.EN) },
-            )
-        }
-        item(key = "language-ar") {
-            FocusableRow(
-                onClick = { onLanguageSelected(LanguageManager.AR) },
-                content = { LanguageLabel(stringResource(R.string.arabic), currentLanguage == LanguageManager.AR) },
-            )
-        }
-
-        item(key = "updates-header") {
-            SectionTitle(stringResource(R.string.updates))
-        }
-        item(key = "check-for-updates") {
-            FocusableRow(
-                onClick = onOpenUpdates,
-                content = {
-                    Text(
-                        text = stringResource(R.string.check_for_updates),
-                        color = MaterialTheme.colorScheme.primary,
-                        style = MaterialTheme.typography.bodyLarge,
-                    )
-                },
-            )
-        }
-
-        item(key = "diagnostics-header") {
-            SectionTitle(stringResource(R.string.diagnostics))
-        }
-        item(key = "view-logs") {
-            FocusableRow(
-                onClick = onOpenLogs,
-                content = {
-                    Text(
-                        text = stringResource(R.string.view_logs),
-                        color = MaterialTheme.colorScheme.primary,
-                        style = MaterialTheme.typography.bodyLarge,
-                    )
-                },
-            )
-        }
-        logFilePath?.let { path ->
-            item(key = "log-path") {
-                Text(
-                    text = "${stringResource(R.string.log_file)}: $path",
-                    color = Color(0xFFB0B3B8),
-                    style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
+            item(key = "add-credential") {
+                TvListItem(
+                    title = stringResource(R.string.add_credential),
+                    icon = Icons.Rounded.Add,
+                    onClick = { showAddDialog = true },
                 )
+            }
+
+            item(key = "cameras-header") {
+                SectionLabel(stringResource(R.string.cameras))
+            }
+            item(key = "rediscover") {
+                TvListItem(
+                    title = stringResource(R.string.rediscover),
+                    icon = Icons.Rounded.Refresh,
+                    onClick = onRediscover,
+                )
+            }
+
+            item(key = "language-header") {
+                SectionLabel(stringResource(R.string.language))
+            }
+            item(key = "language-en") {
+                TvListItem(
+                    title = stringResource(R.string.english),
+                    icon = Icons.Rounded.Language,
+                    onClick = { onLanguageSelected(LanguageManager.EN) },
+                    trailing = {
+                        if (currentLanguage == LanguageManager.EN) CheckMark()
+                    },
+                )
+            }
+            item(key = "language-ar") {
+                TvListItem(
+                    title = stringResource(R.string.arabic),
+                    icon = Icons.Rounded.Language,
+                    onClick = { onLanguageSelected(LanguageManager.AR) },
+                    trailing = {
+                        if (currentLanguage == LanguageManager.AR) CheckMark()
+                    },
+                )
+            }
+
+            item(key = "updates-header") {
+                SectionLabel(stringResource(R.string.updates))
+            }
+            item(key = "check-for-updates") {
+                TvListItem(
+                    title = stringResource(R.string.check_for_updates),
+                    icon = Icons.Rounded.SystemUpdate,
+                    onClick = onOpenUpdates,
+                )
+            }
+
+            item(key = "diagnostics-header") {
+                SectionLabel(stringResource(R.string.diagnostics))
+            }
+            item(key = "view-logs") {
+                TvListItem(
+                    title = stringResource(R.string.view_logs),
+                    icon = Icons.Rounded.Build,
+                    onClick = onOpenLogs,
+                )
+            }
+            logFilePath?.let { path ->
+                item(key = "log-path") {
+                    Text(
+                        text = "${stringResource(R.string.log_file)}: $path",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+                    )
+                }
             }
         }
     }
@@ -214,59 +208,6 @@ fun SettingsScreen(
             },
             onDismiss = { editing = null },
         )
-    }
-}
-
-@Composable
-private fun SectionTitle(title: String) {
-    Text(
-        text = title,
-        style = MaterialTheme.typography.titleMedium,
-        color = Color(0xFFB0B3B8),
-        modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp),
-    )
-}
-
-@Composable
-private fun LanguageLabel(label: String, selected: Boolean) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            text = label,
-            color = Color.White,
-            style = MaterialTheme.typography.bodyLarge,
-            modifier = Modifier.weight(1f),
-        )
-        if (selected) {
-            Text(
-                text = "✓",
-                color = MaterialTheme.colorScheme.primary,
-                style = MaterialTheme.typography.bodyLarge,
-            )
-        }
-    }
-}
-
-@Composable
-private fun FocusableRow(
-    onClick: () -> Unit,
-    content: @Composable RowScope.() -> Unit,
-) {
-    var focused by remember { mutableStateOf(false) }
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .onFocusChanged { focused = it.isFocused }
-            .clickable(onClick = onClick)
-            .border(
-                width = if (focused) 2.dp else 0.dp,
-                color = MaterialTheme.colorScheme.primary,
-                shape = RoundedCornerShape(8.dp),
-            )
-            .padding(horizontal = 24.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        content()
     }
 }
 

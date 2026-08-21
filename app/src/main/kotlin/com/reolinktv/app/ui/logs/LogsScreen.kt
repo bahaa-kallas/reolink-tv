@@ -22,9 +22,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.reolinktv.app.LogEntry
-import com.reolinktv.app.LogLevel
 import com.reolinktv.app.R
+import com.reolinktv.core.ports.LogEntry
+import com.reolinktv.core.ports.LogLevel
 import com.reolinktv.app.ui.components.StatusBadge
 import com.reolinktv.app.ui.components.TvButton
 import com.reolinktv.app.ui.components.TvContentMaxWidth

@@ -54,7 +54,7 @@ fun ReolinkTvApp(container: AppContainer) {
         Screen.SETTINGS.name -> SettingsScreen(
             viewModel = settingsViewModel,
             currentLanguage = LanguageManager.current(),
-            logFilePath = container.logger.logFilePath,
+            logFilePath = container.fileLog.logFilePath,
             onLanguageSelected = { LanguageManager.set(it) },
             onRediscover = {
                 wallViewModel.rediscover()
@@ -66,9 +66,9 @@ fun ReolinkTvApp(container: AppContainer) {
         )
 
         Screen.LOGS.name -> LogsScreen(
-            entries = container.logger.entries,
-            logFilePath = container.logger.logFilePath,
-            onClear = { container.logger.clear() },
+            entries = container.uiLogBuffer.entries,
+            logFilePath = container.fileLog.logFilePath,
+            onClear = { container.uiLogBuffer.clear() },
             onBack = { screen = Screen.SETTINGS.name },
         )
 

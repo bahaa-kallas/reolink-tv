@@ -4,9 +4,9 @@ import android.content.Context
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
-import com.reolinktv.core.domain.model.CredentialId
-import com.reolinktv.core.domain.model.CredentialPair
-import com.reolinktv.core.ports.CredentialStore
+import com.reolinktv.core.credentials.CredentialPair
+import com.reolinktv.core.credentials.CredentialStore
+import com.reolinktv.core.credentials.model.CredentialId
 import kotlinx.coroutines.flow.first
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json

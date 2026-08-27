@@ -1,6 +1,6 @@
 package com.reolinktv.adapter.video
 
-import com.reolinktv.core.domain.model.CredentialPair
+import com.reolinktv.core.credentials.CredentialPair
 import java.net.URLEncoder
 
 object RtspStreams {

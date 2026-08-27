@@ -3,7 +3,7 @@ package com.reolinktv.app
 import android.content.Context
 import android.content.Intent
 import androidx.core.content.FileProvider
-import com.reolinktv.core.domain.model.ReleaseInfo
+import com.reolinktv.core.update.model.ReleaseInfo
 import java.io.File
 
 /**

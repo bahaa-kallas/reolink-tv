@@ -56,7 +56,7 @@ import com.reolinktv.app.ui.theme.ErrRed
 import com.reolinktv.app.ui.theme.OkGreen
 import com.reolinktv.app.ui.theme.TextMuted
 import com.reolinktv.app.ui.theme.WarnAmber
-import com.reolinktv.core.domain.model.ReleaseInfo
+import com.reolinktv.core.update.model.ReleaseInfo
 
 @Composable
 fun UpdatesScreen(

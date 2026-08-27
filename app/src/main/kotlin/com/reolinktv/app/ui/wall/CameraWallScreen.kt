@@ -28,7 +28,6 @@ import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Videocam
-import androidx.compose.material.icons.rounded.VolumeOff
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -74,7 +73,11 @@ import com.reolinktv.app.ui.theme.InfoCyan
 import com.reolinktv.app.ui.theme.OkGreen
 import com.reolinktv.app.ui.theme.TextMuted
 import com.reolinktv.app.ui.theme.WarnAmber
-import com.reolinktv.core.domain.model.CameraId
+import com.reolinktv.app.ui.wall.model.CameraTileState
+import com.reolinktv.app.ui.wall.model.TileStatus
+import com.reolinktv.core.camera.model.CameraId
+import com.reolinktv.core.reconcile.model.CameraPresence
+import com.reolinktv.core.reconcile.model.ConnectionStatus
 
 @Composable
 fun CameraWallScreen(
@@ -118,7 +121,7 @@ fun CameraWallScreen(
                     LaunchedEffect(id) { focusedId = id }
                     CameraTile(
                         tile = tile,
-                        player = viewModel.playerFor(id),
+                        player = viewModel.getPlayer(id),
                         isFocused = true,
                         muted = muted,
                         onFocused = { focusedId = id },
@@ -154,7 +157,7 @@ fun CameraWallScreen(
                             val id = tile.record.id
                             CameraTile(
                                 tile = tile,
-                                player = viewModel.playerFor(id),
+                                player = viewModel.getPlayer(id),
                                 isFocused = focusedId == id,
                                 muted = muted,
                                 onFocused = { focusedId = id },
@@ -445,4 +448,16 @@ private fun VideoSurface(player: Player) {
         },
         update = { it.player = player },
     )
+}
+
+
+private fun tileStatus(tile: CameraTileState): TileStatus = when (tile.connection) {
+    ConnectionStatus.Connected -> TileStatus.CONNECTED
+    ConnectionStatus.Connecting -> TileStatus.CONNECTING
+    ConnectionStatus.AuthenticationFailed -> TileStatus.AUTH_FAILED
+    ConnectionStatus.ConnectionFailed -> TileStatus.CONNECTION_FAILED
+    ConnectionStatus.Disconnected -> when (tile.record.presence) {
+        CameraPresence.Offline -> TileStatus.OFFLINE
+        is CameraPresence.Online -> TileStatus.DISCOVERED
+    }
 }

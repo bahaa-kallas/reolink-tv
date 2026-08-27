@@ -1,7 +1,7 @@
 package com.reolinktv.app.logging
 
-import com.reolinktv.core.ports.LogEntry
-import com.reolinktv.core.ports.LogObserver
+import com.reolinktv.core.logging.model.LogEntry
+import com.reolinktv.core.logging.LogObserver
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob

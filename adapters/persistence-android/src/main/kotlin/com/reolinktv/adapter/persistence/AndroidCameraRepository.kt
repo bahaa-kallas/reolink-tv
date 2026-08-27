@@ -4,8 +4,8 @@ import android.content.Context
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
-import com.reolinktv.core.domain.model.CameraRecord
-import com.reolinktv.core.ports.CameraRepository
+import com.reolinktv.core.camera.CameraRepository
+import com.reolinktv.core.camera.model.CameraRecord
 import kotlinx.coroutines.flow.first
 import kotlinx.serialization.json.Json
 

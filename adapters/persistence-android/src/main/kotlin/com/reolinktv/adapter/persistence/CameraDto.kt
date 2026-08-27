@@ -1,10 +1,10 @@
 package com.reolinktv.adapter.persistence
 
-import com.reolinktv.core.domain.model.CameraId
-import com.reolinktv.core.domain.model.CameraPresence
-import com.reolinktv.core.domain.model.CameraRecord
-import com.reolinktv.core.domain.model.ConnectionStatus
-import com.reolinktv.core.domain.model.CredentialId
+import com.reolinktv.core.camera.model.CameraId
+import com.reolinktv.core.camera.model.CameraRecord
+import com.reolinktv.core.credentials.model.CredentialId
+import com.reolinktv.core.reconcile.model.CameraPresence
+import com.reolinktv.core.reconcile.model.ConnectionStatus
 import kotlinx.serialization.Serializable
 import kotlin.time.Instant
 

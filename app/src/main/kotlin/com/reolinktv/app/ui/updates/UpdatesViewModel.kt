@@ -2,12 +2,12 @@ package com.reolinktv.app.ui.updates
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.reolinktv.adapter.updates.GitHubReleaseSource
+import com.reolinktv.adapter.updates.GitHubAppReleaseProvider
 import com.reolinktv.app.ApkInstaller
-import com.reolinktv.core.domain.model.ReleaseInfo
-import com.reolinktv.core.ports.Logger
-import com.reolinktv.core.usecase.CheckForUpdatesUseCase
-import com.reolinktv.core.usecase.UpdateCheckResult
+import com.reolinktv.core.update.model.ReleaseInfo
+import com.reolinktv.core.logging.Logger
+import com.reolinktv.core.update.CheckForUpdatesUseCase
+import com.reolinktv.core.update.UpdateCheckResult
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -27,7 +27,7 @@ data class UpdatesUiState(
 )
 
 class UpdatesViewModel(
-    private val releaseSource: GitHubReleaseSource,
+    private val releaseSource: GitHubAppReleaseProvider,
     private val checkUseCase: CheckForUpdatesUseCase,
     private val apkInstaller: ApkInstaller,
     private val logger: Logger,

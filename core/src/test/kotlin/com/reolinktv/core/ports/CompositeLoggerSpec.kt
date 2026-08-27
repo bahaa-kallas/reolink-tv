@@ -1,13 +1,22 @@
 package com.reolinktv.core.ports
 
+import com.reolinktv.core.logging.CompositeLogger
+import com.reolinktv.core.logging.LogObserver
+import com.reolinktv.core.logging.model.LogEntry
+import com.reolinktv.core.logging.model.LogLevel
 import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
+import kotlin.time.Clock
+import kotlin.time.TestTimeSource
+import kotlin.time.asClock
 
 class CompositeLoggerSpec : StringSpec({
+    // TODO, replace with a fixed timestamp
+    val clock = TestTimeSource().asClock(Clock.System.now())
 
     "broadcasts each call to every registered observer" {
-        val logger = CompositeLogger()
+        val logger = CompositeLogger(clock)
         val received = mutableListOf<LogEntry>()
         logger.register { received += it }
 
@@ -21,7 +30,7 @@ class CompositeLoggerSpec : StringSpec({
     }
 
     "stops broadcasting to an unregistered observer" {
-        val logger = CompositeLogger()
+        val logger = CompositeLogger(clock)
         val received = mutableListOf<LogEntry>()
         val observer = LogObserver { received += it }
         logger.register(observer)
@@ -33,7 +42,7 @@ class CompositeLoggerSpec : StringSpec({
     }
 
     "keeps broadcasting when one observer throws" {
-        val logger = CompositeLogger()
+        val logger = CompositeLogger(clock)
         val received = mutableListOf<LogEntry>()
         logger.register { throw IllegalStateException("sink broken") }
         logger.register { received += it }

@@ -1,6 +1,6 @@
 package com.reolinktv.adapter.updates
 
-import com.reolinktv.core.domain.model.ReleaseInfo
+import com.reolinktv.core.update.model.ReleaseInfo
 import com.reolinktv.core.domain.version.Version
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json

@@ -1,7 +1,7 @@
 package com.reolinktv.adapter.discovery
 
-import com.reolinktv.core.domain.model.CameraId
-import com.reolinktv.core.domain.model.DiscoveredCamera
+import com.reolinktv.core.camera.model.CameraId
+import com.reolinktv.core.camera.model.DiscoveredCamera
 
 /**
  * Raw, decoded fields of a Reolink LAN broadcast discovery reply.

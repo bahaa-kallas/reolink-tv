@@ -26,7 +26,8 @@ fun ReolinkTvApp(container: AppContainer) {
             repository = container.cameraRepository,
             refreshUseCase = container.refreshCamerasUseCase,
             connectUseCase = container.connectCameraUseCase,
-            connection = container.connection,
+            cameraController = container.cameraController,
+            videoPlayerProvider = container.videoPlayerProvider,
             logger = container.logger,
         )
     }

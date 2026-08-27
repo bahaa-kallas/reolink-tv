@@ -2,9 +2,9 @@ package com.reolinktv.app.ui.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.reolinktv.core.domain.model.CredentialId
-import com.reolinktv.core.domain.model.CredentialPair
-import com.reolinktv.core.ports.CredentialStore
+import com.reolinktv.core.credentials.CredentialPair
+import com.reolinktv.core.credentials.CredentialStore
+import com.reolinktv.core.credentials.model.CredentialId
 import java.util.UUID
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow

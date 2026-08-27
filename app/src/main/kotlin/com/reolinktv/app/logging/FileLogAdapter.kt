@@ -1,8 +1,8 @@
 package com.reolinktv.app.logging
 
 import android.content.Context
-import com.reolinktv.core.ports.LogEntry
-import com.reolinktv.core.ports.LogObserver
+import com.reolinktv.core.logging.model.LogEntry
+import com.reolinktv.core.logging.LogObserver
 import java.io.File
 import java.io.PrintWriter
 import java.io.StringWriter

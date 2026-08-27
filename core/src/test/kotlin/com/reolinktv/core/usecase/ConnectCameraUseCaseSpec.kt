@@ -1,15 +1,17 @@
 package com.reolinktv.core.usecase
 
-import com.reolinktv.core.domain.model.CameraId
-import com.reolinktv.core.domain.model.CameraPresence
-import com.reolinktv.core.domain.model.CameraRecord
-import com.reolinktv.core.domain.model.ConnectionAttemptResult
-import com.reolinktv.core.domain.model.ConnectionStatus
-import com.reolinktv.core.domain.model.CredentialId
-import com.reolinktv.core.domain.model.CredentialPair
-import com.reolinktv.core.ports.CameraConnectionPort
-import com.reolinktv.core.ports.CameraRepository
-import com.reolinktv.core.ports.CredentialStore
+import com.reolinktv.core.camera.CameraController
+import com.reolinktv.core.camera.CameraRepository
+import com.reolinktv.core.camera.ConnectCameraUseCase
+import com.reolinktv.core.camera.ConnectOutcome
+import com.reolinktv.core.camera.model.CameraId
+import com.reolinktv.core.camera.model.CameraRecord
+import com.reolinktv.core.camera.model.ConnectionAttemptResult
+import com.reolinktv.core.credentials.CredentialPair
+import com.reolinktv.core.credentials.CredentialStore
+import com.reolinktv.core.credentials.model.CredentialId
+import com.reolinktv.core.reconcile.model.CameraPresence
+import com.reolinktv.core.reconcile.model.ConnectionStatus
 import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.shouldBe
 import kotlin.time.Instant
@@ -35,7 +37,8 @@ class ConnectCameraUseCaseSpec : StringSpec({
             ConnectionAttemptResult.Success
         }
         val repository = FakeRepository(listOf(camera.copy(workingCredentialId = CredentialId("2"))))
-        val useCase = ConnectCameraUseCase(repository, FakeCredentialStore(listOf(c1, c2)), connection)
+        val useCase =
+            ConnectCameraUseCase(repository, FakeCredentialStore(listOf(c1, c2)), connection)
 
         val outcome = useCase.connect(camera.id)
 
@@ -55,7 +58,8 @@ class ConnectCameraUseCaseSpec : StringSpec({
             }
         }
         val repository = FakeRepository(listOf(camera.copy(workingCredentialId = CredentialId("2"))))
-        val useCase = ConnectCameraUseCase(repository, FakeCredentialStore(listOf(c1, c2)), connection)
+        val useCase =
+            ConnectCameraUseCase(repository, FakeCredentialStore(listOf(c1, c2)), connection)
 
         val outcome = useCase.connect(camera.id)
 
@@ -93,7 +97,8 @@ class ConnectCameraUseCaseSpec : StringSpec({
             ConnectionAttemptResult.ConnectionFailed("unreachable")
         }
         val repository = FakeRepository(listOf(camera))
-        val useCase = ConnectCameraUseCase(repository, FakeCredentialStore(listOf(c1, c2)), connection)
+        val useCase =
+            ConnectCameraUseCase(repository, FakeCredentialStore(listOf(c1, c2)), connection)
 
         val outcome = useCase.connect(camera.id)
 
@@ -105,7 +110,7 @@ class ConnectCameraUseCaseSpec : StringSpec({
 
 private class FakeConnection(
     private val onConnect: (CameraRecord, CredentialPair) -> ConnectionAttemptResult,
-) : CameraConnectionPort {
+) : CameraController {
     override suspend fun connect(camera: CameraRecord, credential: CredentialPair): ConnectionAttemptResult =
         onConnect(camera, credential)
 

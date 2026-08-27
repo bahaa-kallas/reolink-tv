@@ -29,10 +29,6 @@ out/
 *.jks
 *.keystore
 
-# Native build
-.externalNativeBuild/
-.cxx/
-
 # OS files
 .DS_Store
 Thumbs.db
@@ -64,3 +60,5 @@ captures/
 
 # Version control
 *.orig
+
+learning/

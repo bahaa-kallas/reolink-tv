@@ -40,7 +40,7 @@ import com.reolinktv.app.ui.components.SectionLabel
 import com.reolinktv.app.ui.components.TvContentMaxWidth
 import com.reolinktv.app.ui.components.TvListItem
 import com.reolinktv.app.ui.components.TvScreen
-import com.reolinktv.core.domain.model.CredentialPair
+import com.reolinktv.core.credentials.CredentialPair
 
 @Composable
 fun SettingsScreen(

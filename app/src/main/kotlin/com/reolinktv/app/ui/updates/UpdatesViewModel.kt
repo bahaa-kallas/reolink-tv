@@ -2,12 +2,12 @@ package com.reolinktv.app.ui.updates
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.reolinktv.adapter.updates.GitHubAppReleaseProvider
 import com.reolinktv.app.ApkInstaller
-import com.reolinktv.core.update.model.ReleaseInfo
 import com.reolinktv.core.logging.Logger
+import com.reolinktv.core.update.AppReleaseProvider
 import com.reolinktv.core.update.CheckForUpdatesUseCase
-import com.reolinktv.core.update.UpdateCheckResult
+import com.reolinktv.core.update.model.ReleaseInfo
+import com.reolinktv.core.update.model.UpdateCheckResult
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -27,7 +27,7 @@ data class UpdatesUiState(
 )
 
 class UpdatesViewModel(
-    private val releaseSource: GitHubAppReleaseProvider,
+    private val appReleaseProvider: AppReleaseProvider,
     private val checkUseCase: CheckForUpdatesUseCase,
     private val apkInstaller: ApkInstaller,
     private val logger: Logger,
@@ -68,7 +68,8 @@ class UpdatesViewModel(
 
     fun loadReleases() {
         viewModelScope.launch {
-            val releases = runCatching { releaseSource.listReleases() }.getOrDefault(emptyList())
+            val releases =
+                runCatching { appReleaseProvider.listReleases() }.getOrDefault(emptyList())
             _state.update { it.copy(releases = releases) }
         }
     }
@@ -76,21 +77,12 @@ class UpdatesViewModel(
     fun install(release: ReleaseInfo) {
         if (_state.value.installingTag != null) return
         viewModelScope.launch {
-            _state.update { it.copy(installingTag = release.tag, progress = 0f, installError = null) }
-            try {
-                val file = apkInstaller.apkFile(release)
-                releaseSource.download(release.apkUrl, file) { done, total ->
-                    val progress = if (total > 0) done.toFloat() / total else 0f
-                    _state.update { it.copy(progress = progress) }
-                }
-                val ok = apkInstaller.install(file)
-                logger.info(TAG, "downloaded ${release.tag} (${file.length()} bytes), install started: $ok")
-                _state.update { it.copy(installingTag = null, progress = null) }
-            } catch (e: Exception) {
-                logger.warn(TAG, "install ${release.tag} failed: ${e.message}")
-                _state.update {
-                    it.copy(installingTag = null, progress = null, installError = e.message)
-                }
+            _state.update {
+                it.copy(
+                    installingTag = release.tag,
+                    progress = 0f,
+                    installError = null
+                )
             }
         }
     }

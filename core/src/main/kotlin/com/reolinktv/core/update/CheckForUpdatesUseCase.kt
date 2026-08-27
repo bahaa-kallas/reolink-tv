@@ -1,14 +1,9 @@
 package com.reolinktv.core.update
 
-import com.reolinktv.core.update.model.ReleaseInfo
 import com.reolinktv.core.domain.version.Version
+import com.reolinktv.core.logging.Logger
+import com.reolinktv.core.update.model.UpdateCheckResult
 
-sealed interface UpdateCheckResult {
-    data class UpdateAvailable(val release: ReleaseInfo) : UpdateCheckResult
-    data object UpToDate : UpdateCheckResult
-    data object NoReleases : UpdateCheckResult
-    data class Error(val reason: String) : UpdateCheckResult
-}
 
 /**
  * Compares the installed version against the newest stable release.
@@ -16,12 +11,15 @@ sealed interface UpdateCheckResult {
  * Prereleases are ignored when picking the "latest" — a user can still install
  * one explicitly from the full release list.
  */
-class CheckForUpdatesUseCase(private val source: AppReleaseProvider) {
-
+class CheckForUpdatesUseCase(
+    private val source: AppReleaseProvider,
+    private val logger: Logger
+) {
     suspend fun check(currentVersion: String): UpdateCheckResult {
         val releases = try {
             source.listReleases().filter { !it.prerelease }
         } catch (e: Exception) {
+            logger.error(TAG, "Check for updates failed.", e)
             return UpdateCheckResult.Error(e.message ?: "check failed")
         }
 
@@ -33,5 +31,9 @@ class CheckForUpdatesUseCase(private val source: AppReleaseProvider) {
         } else {
             UpdateCheckResult.UpToDate
         }
+    }
+
+    private companion object {
+        const val TAG = "CheckForUpdatesUseCase"
     }
 }

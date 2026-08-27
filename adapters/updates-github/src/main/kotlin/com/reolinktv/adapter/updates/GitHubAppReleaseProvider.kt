@@ -1,15 +1,25 @@
 package com.reolinktv.adapter.updates
 
-import com.reolinktv.core.update.model.ReleaseInfo
 import com.reolinktv.core.logging.Logger
 import com.reolinktv.core.update.AppReleaseProvider
+import com.reolinktv.core.update.model.ReleaseInfo
+import io.ktor.client.HttpClient
+import io.ktor.client.engine.cio.CIO
+import io.ktor.client.plugins.HttpTimeout
+import io.ktor.client.request.get
+import io.ktor.client.request.header
+import io.ktor.client.statement.bodyAsChannel
+import io.ktor.client.statement.bodyAsText
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.isSuccess
+import io.ktor.utils.io.readAvailable
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
-import java.net.HttpURLConnection
-import java.net.URI
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * Fetches releases and downloads APK assets from a public GitHub repository.
@@ -22,6 +32,14 @@ class GitHubAppReleaseProvider(
     private val repo: String = "reolink-tv",
     private val logger: Logger,
 ) : AppReleaseProvider {
+
+    private val client = HttpClient(CIO) {
+        expectSuccess = false
+        install(HttpTimeout) {
+            connectTimeoutMillis = 15.seconds.inWholeMilliseconds
+            socketTimeoutMillis = 60.seconds.inWholeMilliseconds
+        }
+    }
 
     override suspend fun listReleases(): List<ReleaseInfo> = withContext(Dispatchers.IO) {
         val url = "https://api.github.com/repos/$owner/$repo/releases"
@@ -36,79 +54,55 @@ class GitHubAppReleaseProvider(
     suspend fun download(
         url: String,
         destination: File,
-        onProgress: (downloadedBytes: Long, totalBytes: Long) -> Unit = { _, _ -> },
+        onProgress: (downloadedBytes: Long, totalBytes: Long) -> Unit,
     ): File = withContext(Dispatchers.IO) {
         destination.parentFile?.mkdirs()
-        val connection = (URI(url).toURL().openConnection() as HttpURLConnection).apply {
-            requestMethod = "GET"
-            instanceFollowRedirects = true
-            connectTimeout = CONNECT_TIMEOUT_MILLIS
-            readTimeout = READ_TIMEOUT_MILLIS
-            setRequestProperty("Accept", "application/octet-stream")
-            setRequestProperty("User-Agent", USER_AGENT)
+        val response = client.get(url) {
+            header(HttpHeaders.Accept, "application/octet-stream")
+            header(HttpHeaders.UserAgent, USER_AGENT)
         }
-        try {
-            val code = connection.responseCode
-            if (code !in 200..299) {
-                val message = connection.errorStream?.bufferedReader()?.use { it.readText() }
-                    ?.take(MAX_ERROR_BODY)
-                throw IOException("HTTP $code from $url${message?.let { ": $it" } ?: ""}")
+        if (!response.status.isSuccess()) {
+            val message = response.bodyAsText()
+            throw IOException("HTTP ${response.status.value} from $url${message.let { ": $it" }}")
+        }
+        val total = response.headers[HttpHeaders.ContentLength]?.toLongOrNull() ?: -1L
+        logger.info(TAG, "downloading $url ($total bytes)")
+        var downloaded = 0L
+        val channel = response.bodyAsChannel()
+        FileOutputStream(destination).use { output ->
+            val buffer = ByteArray(BUFFER_SIZE)
+            while (true) {
+                val read = channel.readAvailable(buffer, 0, buffer.size)
+                if (read < 0) break
+                output.write(buffer, 0, read)
+                downloaded += read
+                onProgress(downloaded, total)
             }
-            logger.info(
-                TAG,
-                "downloading ${connection.url} (${connection.contentLengthLong} bytes)"
-            )
-            val total = connection.contentLengthLong
-            var downloaded = 0L
-            connection.inputStream.use { input ->
-                FileOutputStream(destination).use { output ->
-                    val buffer = ByteArray(BUFFER_SIZE)
-                    while (true) {
-                        val read = input.read(buffer)
-                        if (read < 0) break
-                        output.write(buffer, 0, read)
-                        downloaded += read
-                        onProgress(downloaded, total)
-                    }
-                }
-            }
-        } finally {
-            connection.disconnect()
         }
         destination
     }
 
-    private fun fetch(url: String): String? {
-        val connection = (URI(url).toURL().openConnection() as HttpURLConnection).apply {
-            requestMethod = "GET"
-            instanceFollowRedirects = true
-            connectTimeout = CONNECT_TIMEOUT_MILLIS
-            readTimeout = READ_TIMEOUT_MILLIS
-            setRequestProperty("Accept", "application/vnd.github+json")
-            setRequestProperty("User-Agent", USER_AGENT)
-        }
+    private suspend fun fetch(url: String): String? {
         return try {
-            val code = connection.responseCode
-            if (code != HttpURLConnection.HTTP_OK) {
-                logger.warn(TAG, "GitHub API returned $code for $url")
+            val response = client.get(url) {
+                header(HttpHeaders.Accept, "application/vnd.github+json")
+                header(HttpHeaders.UserAgent, USER_AGENT)
+            }
+            if (response.status != HttpStatusCode.OK) {
+                logger.warn(TAG, "GitHub API returned ${response.status.value} for $url")
                 null
             } else {
-                connection.inputStream.bufferedReader().use { it.readText() }
+                response.bodyAsText()
             }
         } catch (e: Exception) {
             logger.warn(TAG, "failed to fetch $url: ${e.message}")
             null
-        } finally {
-            connection.disconnect()
         }
     }
 
     private companion object {
         const val TAG = "GitHubReleaseSource"
-        const val CONNECT_TIMEOUT_MILLIS = 15_000
-        const val READ_TIMEOUT_MILLIS = 60_000
         const val BUFFER_SIZE = 16 * 1024
-        const val MAX_ERROR_BODY = 500
         const val USER_AGENT = "reolink-tv"
     }
 }

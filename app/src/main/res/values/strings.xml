@@ -50,14 +50,15 @@
     <string name="current_version">Current version</string>
     <string name="check_for_updates">Check for updates</string>
     <string name="checking_updates">Checking for updates…</string>
+    <string name="downloading_update">Downloading update…</string>
     <string name="up_to_date">You are up to date</string>
     <string name="update_available">Update available</string>
-    <string name="no_releases_found">No releases found</string>
-    <string name="available_releases">Available versions</string>
-    <string name="install">Install</string>
+    <string name="install_update">Install update</string>
     <string name="installing">Installing…</string>
-    <string name="download_failed">Download failed</string>
-    <string name="check_failed">Check failed</string>
+    <string name="update_network_error">Could not reach the update server. Check your internet connection and try again.</string>
+    <string name="verification_failed">The downloaded update failed verification and was not installed.</string>
+    <string name="invalid_update">The downloaded file is not a valid update for this app.</string>
+    <string name="install_permission_needed">To install updates, this app must be allowed to install unknown apps.</string>
+    <string name="open_settings">Open settings</string>
     <string name="updates_requires_internet">An internet connection is required to check for updates and download new versions.</string>
-    <string name="no_releases_hint">Make sure this device is connected to a network with internet access.</string>
 </resources>

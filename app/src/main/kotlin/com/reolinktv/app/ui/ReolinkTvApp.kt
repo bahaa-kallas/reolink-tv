@@ -36,8 +36,7 @@ fun ReolinkTvApp(container: AppContainer) {
     }
     val updatesViewModel: UpdatesViewModel = viewModel {
         UpdatesViewModel(
-            appReleaseProvider = container.releaseProvider,
-            checkUseCase = container.checkForUpdatesUseCase,
+            releaseProvider = container.releaseProvider,
             apkInstaller = container.apkInstaller,
             logger = container.logger,
             currentVersion = BuildConfig.VERSION_NAME,

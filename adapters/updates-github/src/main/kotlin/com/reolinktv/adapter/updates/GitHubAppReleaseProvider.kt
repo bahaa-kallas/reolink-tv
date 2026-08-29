@@ -22,7 +22,8 @@ import java.io.IOException
 import kotlin.time.Duration.Companion.seconds
 
 /**
- * Fetches releases and downloads APK assets from a public GitHub repository.
+ * Fetches the latest published release and downloads APK assets from a public
+ * GitHub repository.
  *
  * Wire concerns (HTTPS, JSON, redirects, file IO) stay here; the core only sees
  * [ReleaseInfo] objects via [AppReleaseProvider].
@@ -41,17 +42,14 @@ class GitHubAppReleaseProvider(
         }
     }
 
-    override suspend fun listReleases(): List<ReleaseInfo> = withContext(Dispatchers.IO) {
-        val url = "https://api.github.com/repos/$owner/$repo/releases"
-        val body = fetch(url) ?: return@withContext emptyList()
-        GitHubReleaseParser.parse(body)
+    override suspend fun latestRelease(): ReleaseInfo? = withContext(Dispatchers.IO) {
+        val url = "https://api.github.com/repos/$owner/$repo/releases/latest"
+        val body = fetch(url) ?: return@withContext null
+        GitHubReleaseParser.parseRelease(body)
     }
 
-    /**
-     * Downloads [url] to [destination], reporting progress as
-     * (downloadedBytes, totalBytes). Returns [destination] on success.
-     */
-    suspend fun download(
+
+    override suspend fun download(
         url: String,
         destination: File,
         onProgress: (downloadedBytes: Long, totalBytes: Long) -> Unit,

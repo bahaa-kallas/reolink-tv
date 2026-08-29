@@ -7,15 +7,34 @@ android {
     namespace = "com.reolinktv.app"
     defaultConfig {
         applicationId = "com.reolinktv.app"
-        versionCode = 8
-        versionName = "0.3.4"
+        // CI injects these at build time (see .github/workflows/ci.yml). The
+        // fallbacks below are only for local developer builds and are never
+        // used to produce a production release.
+        versionCode = (project.findProperty("versionCode") as? String)?.toIntOrNull() ?: 1
+        versionName = (project.findProperty("versionName") as? String) ?: "0.0.0"
     }
     buildFeatures {
         buildConfig = true
     }
+    signingConfigs {
+        create("release") {
+            val keystoreFile =
+                (project.findProperty("RELEASE_KEYSTORE_FILE") as? String)?.let { file(it) }
+            val storePassword = project.findProperty("RELEASE_KEYSTORE_PASSWORD") as? String
+            val keyAlias = project.findProperty("RELEASE_KEY_ALIAS") as? String
+            val keyPassword = project.findProperty("RELEASE_KEY_PASSWORD") as? String
+            if (keystoreFile != null && storePassword != null && keyAlias != null && keyPassword != null) {
+                storeFile = keystoreFile
+                this.storePassword = storePassword
+                this.keyAlias = keyAlias
+                this.keyPassword = keyPassword
+            }
+        }
+    }
     buildTypes {
         release {
             isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName("release").takeIf { it.storeFile != null }
         }
     }
 }

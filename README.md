@@ -24,8 +24,9 @@ It is optimized for the Reolink **RLC-520A** on a home network.
 - English (LTR) and Arabic (RTL) localization.
 - Settings screen (credentials, cameras, language) and an in-app log viewer with
   14-day session log files.
-- Check for updates: lists releases from the GitHub repo, checks for a newer
-  version, and downloads + installs a chosen APK (latest or a specific version).
+- Check for updates: queries the latest published GitHub release, downloads and
+  verifies the APK, and hands it to the system installer (latest release only,
+  versionCode-based comparison).
 
 ## Architecture
 

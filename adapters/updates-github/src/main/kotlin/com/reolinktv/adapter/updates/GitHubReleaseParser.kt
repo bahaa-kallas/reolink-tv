@@ -1,7 +1,7 @@
 package com.reolinktv.adapter.updates
 
+import com.reolinktv.adapter.updates.GitHubReleaseParser.VERSION_CODE_KEY
 import com.reolinktv.core.update.model.ReleaseInfo
-import com.reolinktv.core.domain.version.Version
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
@@ -9,6 +9,7 @@ import kotlinx.serialization.json.Json
 data class GitHubAssetDto(
     val name: String,
     val browser_download_url: String,
+    val digest: String? = null,
 )
 
 @Serializable
@@ -23,34 +24,57 @@ data class GitHubReleaseDto(
 )
 
 /**
- * Pure parser for the GitHub "list releases" JSON payload. Drafts and releases
- * without an APK asset are skipped; the result is ordered newest version first.
+ * Pure parser for the GitHub "latest release" JSON payload (a single release
+ * object).
+ *
+ * A release is only valid when it is published (not a draft/prerelease), has
+ * exactly one APK asset, and publishes a machine-readable [VERSION_CODE_KEY] in
+ * its body. Anything else returns null so the updater never treats a malformed
+ * release as an install candidate.
  */
 object GitHubReleaseParser {
 
+    const val VERSION_CODE_KEY = "Android-Version-Code"
+
     private val json = Json { ignoreUnknownKeys = true }
 
-    fun parse(body: String): List<ReleaseInfo> {
-        val releases = runCatching {
-            json.decodeFromString<List<GitHubReleaseDto>>(body)
-        }.getOrDefault(emptyList())
+    private val metadataLine = Regex(
+        """(?m)^\s*(?:Android-Version-Code|Android-Version-Name)\s*:.*$""",
+    )
 
-        return releases
-            .filter { !it.draft }
-            .mapNotNull { it.toReleaseInfo() }
-            .sortedWith(compareByDescending<ReleaseInfo> { Version.fromTag(it.tag) })
-    }
+    fun parseRelease(body: String): ReleaseInfo? {
+        val release = runCatching {
+            json.decodeFromString<GitHubReleaseDto>(body)
+        }.getOrNull() ?: return null
 
-    private fun GitHubReleaseDto.toReleaseInfo(): ReleaseInfo? {
-        val apk = assets.firstOrNull { it.name.endsWith(".apk", ignoreCase = true) } ?: return null
+        if (release.draft || release.prerelease) return null
+
+        val apks = release.assets.filter { it.name.endsWith(".apk", ignoreCase = true) }
+        if (apks.size != 1) return null
+        val apk = apks.first()
+
+        val versionCode = parseVersionCode(release.body) ?: return null
+
         return ReleaseInfo(
-            version = tag_name.removePrefix("v").removePrefix("V"),
-            tag = tag_name,
-            name = name ?: tag_name,
-            notes = body ?: "",
+            version = release.tag_name.removePrefix("v").removePrefix("V"),
+            tag = release.tag_name,
+            name = release.name ?: release.tag_name,
+            notes = release.body.orEmpty().replace(metadataLine, "").trim(),
             apkUrl = apk.browser_download_url,
-            prerelease = prerelease,
-            publishedAt = published_at,
+            versionCode = versionCode,
+            apkSha256 = apk.digest
+                ?.removePrefix("sha256:")
+                ?.removePrefix("SHA256:")
+                ?.takeIf { it.isNotBlank() },
+            prerelease = release.prerelease,
+            publishedAt = release.published_at,
         )
     }
+
+    private fun parseVersionCode(body: String?): Long? =
+        Regex("""(?m)^\s*$VERSION_CODE_KEY\s*:\s*(\d+)\s*$""", RegexOption.IGNORE_CASE)
+            .find(body.orEmpty())
+            ?.groupValues
+            ?.get(1)
+            ?.toLongOrNull()
 }

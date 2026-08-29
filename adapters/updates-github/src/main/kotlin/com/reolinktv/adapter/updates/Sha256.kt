@@ -1,0 +1,26 @@
+package com.reolinktv.adapter.updates
+
+import java.io.File
+import java.security.MessageDigest
+
+/**
+ * SHA-256 hashing of a local file, used to verify a downloaded APK against the
+ * digest published in the GitHub release asset metadata.
+ */
+object Sha256 {
+
+    fun of(file: File): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        file.inputStream().use { input ->
+            val buffer = ByteArray(BUFFER_SIZE)
+            while (true) {
+                val read = input.read(buffer)
+                if (read < 0) break
+                digest.update(buffer, 0, read)
+            }
+        }
+        return digest.digest().joinToString("") { "%02x".format(it) }
+    }
+
+    private const val BUFFER_SIZE = 16 * 1024
+}

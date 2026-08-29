@@ -1,4 +1,4 @@
-name: CI
+name: Release
 
 on:
   push:
@@ -8,7 +8,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: release-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -18,6 +18,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -31,28 +33,34 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Bump version
-        id: bump
+      - name: Compute version
+        id: version
         uses: actions/github-script@v7
         with:
           script: |
-            const fs = require('fs');
+            const { execSync } = require('child_process');
 
+            // --- 1. Collect the commit message(s) for this push. -------------
             const commits = (context.payload && context.payload.commits) || [];
-            let messages = commits.map((c) => (c && c.message) || '').filter(Boolean);
+            let messages = commits.map((c) => c && c.message).filter(Boolean);
             if (!messages.length && context.payload && context.payload.head_commit) {
               messages = [context.payload.head_commit.message || ''];
             }
             if (!messages.length) messages = ['chore: ci'];
 
+            // --- 2. Conventional-commit classification. ----------------------
+            // A commit that is not a conventional commit fails the run; there is
+            // no fallback version for an invalid commit.
             const ORDER = { patch: 0, minor: 1, major: 2 };
 
             function classify(subject) {
               const text = (subject || '').trim();
-              if (!text) return 'patch';
+              if (!text) throw new Error('empty commit message');
               const title = text.split('\n')[0].trim();
               const match = title.match(/^([A-Za-z0-9_-]+)(\([^)]*\))?(!)?:/);
-              if (!match) return 'patch';
+              if (!match) {
+                throw new Error(`commit is not a conventional commit: "${title}"`);
+              }
               const type = match[1].toLowerCase();
               if (match[3] === '!' || /BREAKING[ -]CHANGE:/.test(text)) return 'major';
               if (type === 'feat') return 'minor';
@@ -65,98 +73,262 @@ jobs:
               if (ORDER[candidate] > ORDER[level]) level = candidate;
             }
 
-            const versionFile = 'app/build.gradle.kts';
-            let text = fs.readFileSync(versionFile, 'utf8');
-
-            const nameMatch = text.match(/versionName\s*=\s*"([^"]+)"/);
-            const codeMatch = text.match(/versionCode\s*=\s*(\d+)/);
-            const oldName = nameMatch ? nameMatch[1] : '0.0.0';
-            const oldCode = codeMatch ? parseInt(codeMatch[1], 10) : 0;
-
+            // --- 3. The single, strict definition of a valid release tag. ----
+            // Only project release tags of the form v<major>.<minor>.<patch> are
+            // valid. Both the SemVer bump and the versionCode derivation operate
+            // on this exact same set.
             function parseVersion(name) {
-              const m = String(name || '').replace(/^v/, '').match(/^(\d+)\.(\d+)\.(\d+)/);
+              const m = String(name || '').match(/^v(\d+)\.(\d+)\.(\d+)$/);
               return m ? { major: +m[1], minor: +m[2], patch: +m[3] } : null;
             }
             function cmp(a, b) {
               return a.major - b.major || a.minor - b.minor || a.patch - b.patch;
             }
 
-            let base = parseVersion(oldName) || { major: 0, minor: 0, patch: 0 };
+            let tagLines = [];
             try {
-              const { data: releases } = await github.rest.repos.listReleases({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                per_page: 100,
-              });
-              const tags = (releases || []).map((r) => parseVersion(r.tag_name)).filter(Boolean);
-              tags.sort(cmp);
-              if (tags.length && cmp(tags[tags.length - 1], base) > 0) base = tags[tags.length - 1];
-            } catch (err) {
-              core.warning(`Could not read existing releases: ${err.message}`);
+              tagLines = execSync('git tag -l').toString().trim().split('\n').filter(Boolean);
+            } catch (e) {
+              tagLines = [];
+            }
+            const releaseTags = tagLines
+              .map((t) => ({ tag: t, v: parseVersion(t) }))
+              .filter((x) => x.v)
+              .sort((a, b) => cmp(a.v, b.v));
+
+            // --- 4. Determine the target tag (rerun-aware). -------------------
+            let headTags = [];
+            try {
+              headTags = execSync('git tag --points-at HEAD').toString().trim().split('\n').filter(Boolean);
+            } catch (e) {
+              headTags = [];
+            }
+            const existingHeadTag = headTags.find((t) => parseVersion(t));
+
+            let version;
+            let tag;
+            let isRerun = false;
+            if (existingHeadTag) {
+              // This commit was already released (a prior run tagged HEAD):
+              // reuse the tag instead of bumping again.
+              tag = existingHeadTag;
+              version = tag.replace(/^v/, '');
+              isRerun = true;
+            } else {
+              let base = releaseTags.length
+                ? releaseTags[releaseTags.length - 1].v
+                : { major: 0, minor: 0, patch: 0 };
+              if (level === 'major') {
+                base = { major: base.major + 1, minor: 0, patch: 0 };
+              } else if (level === 'minor') {
+                base = { major: base.major, minor: base.minor + 1, patch: 0 };
+              } else {
+                base = { major: base.major, minor: base.minor, patch: base.patch + 1 };
+              }
+              version = `${base.major}.${base.minor}.${base.patch}`;
+              tag = `v${version}`;
             }
 
-            let { major, minor, patch } = base;
-            if (level === 'major') { major += 1; minor = 0; patch = 0; }
-            else if (level === 'minor') { minor += 1; patch = 0; }
-            else { patch += 1; }
-            const newName = `${major}.${minor}.${patch}`;
-            const newCode = oldCode + 1;
+            // --- 5. Derive versionCode from the release's position in history. ---
+            // versionCode = (1-based rank of this tag among all valid release
+            // tags) + 1. Monotonic (+1 per release) and deterministic whether or
+            // not the tag already exists (idempotent). The app never reproduces
+            // this algorithm — it reads the value CI publishes in release metadata.
+            const targetV = parseVersion(tag);
+            const equalIdx = releaseTags.findIndex((x) => cmp(x.v, targetV) === 0);
+            const rank = equalIdx >= 0 ? equalIdx + 1 : releaseTags.length + 1;
+            const versionCode = rank + 1;
 
-            text = text.replace(/versionName\s*=\s*"[^"]*"/, `versionName = "${newName}"`);
-            text = text.replace(/versionCode\s*=\s*\d+/, `versionCode = ${newCode}`);
-            fs.writeFileSync(versionFile, text);
+            core.setOutput('level', level);
+            core.setOutput('version', version);
+            core.setOutput('tag', tag);
+            core.setOutput('version_code', String(versionCode));
+            core.setOutput('is_rerun', String(isRerun));
+            core.notice(
+              `Release ${tag} (versionCode ${versionCode}, ${level})${isRerun ? ' [rerun]' : ''}`
+            );
 
-            core.setOutput('bump', level);
-            core.setOutput('old_version', oldName);
-            core.setOutput('new_version', newName);
-            core.setOutput('version_code', String(newCode));
-            core.notice(`Bump ${level}: ${oldName} -> ${newName} (code ${newCode})`);
-
-      - name: Build debug APK
-        run: ./gradlew :app:assembleDebug
-
-      - name: Commit and tag version
+      - name: Create and push tag
+        if: steps.version.outputs.is_rerun != 'true'
         env:
-          NEW_VERSION: ${{ steps.bump.outputs.new_version }}
+          TAG: ${{ steps.version.outputs.tag }}
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add app/build.gradle.kts
-          git commit -m "chore: bump version to v${NEW_VERSION} [skip ci]" || echo "nothing to commit"
-          git tag "v${NEW_VERSION}"
-          git push origin "HEAD:${GITHUB_REF_NAME}"
-          git push origin "v${NEW_VERSION}"
+          if git rev-parse --verify "refs/tags/$TAG" >/dev/null 2>&1; then
+            echo "tag $TAG already exists, skipping"
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git tag "$TAG"
+            git push origin "$TAG"
+          fi
 
-      - name: Create release and upload APK
+      - name: Decode signing keystore
+        env:
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$RELEASE_KEYSTORE_BASE64" ]; then
+            echo "::error::RELEASE_KEYSTORE_BASE64 secret is not configured"
+            exit 1
+          fi
+          echo "$RELEASE_KEYSTORE_BASE64" | base64 -d > release.keystore
+
+      - name: Build release APK
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          VERSION_CODE: ${{ steps.version.outputs.version_code }}
+          RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: |
+          ./gradlew :app:assembleRelease \
+            -PversionName="$VERSION" \
+            -PversionCode="$VERSION_CODE" \
+            -PRELEASE_KEYSTORE_FILE="$PWD/release.keystore" \
+            -PRELEASE_KEYSTORE_PASSWORD="$RELEASE_KEYSTORE_PASSWORD" \
+            -PRELEASE_KEY_ALIAS="$RELEASE_KEY_ALIAS" \
+            -PRELEASE_KEY_PASSWORD="$RELEASE_KEY_PASSWORD"
+
+      - name: Verify APK metadata and signature
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          VERSION_CODE: ${{ steps.version.outputs.version_code }}
+        run: |
+          APK=app/build/outputs/apk/release/app-release.apk
+          AAPT=$(ls -d "$ANDROID_HOME"/build-tools/*/aapt 2>/dev/null | sort -V | tail -1)
+          APKSIGNER=$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner 2>/dev/null | sort -V | tail -1)
+          if [ -z "$AAPT" ]; then
+            echo "::error::aapt not found"
+            exit 1
+          fi
+          BADGING=$("$AAPT" dump badging "$APK")
+          echo "$BADGING" | grep -E "^package:"
+          echo "$BADGING" | grep -q "name='com.reolinktv.app'" || { echo "::error::package name mismatch"; exit 1; }
+          echo "$BADGING" | grep -q "versionName='$VERSION'" || { echo "::error::versionName mismatch"; exit 1; }
+          echo "$BADGING" | grep -q "versionCode='$VERSION_CODE'" || { echo "::error::versionCode mismatch"; exit 1; }
+          if [ -n "$APKSIGNER" ]; then
+            "$APKSIGNER" verify "$APK" >/dev/null 2>&1 || { echo "::error::APK is not production-signed"; exit 1; }
+          else
+            echo "::warning::apksigner not found, skipping signature verification"
+          fi
+
+      - name: Create draft release and upload APK
         uses: actions/github-script@v7
         env:
-          NEW_VERSION: ${{ steps.bump.outputs.new_version }}
+          TAG: ${{ steps.version.outputs.tag }}
+          VERSION: ${{ steps.version.outputs.version }}
+          VERSION_CODE: ${{ steps.version.outputs.version_code }}
         with:
           script: |
             const fs = require('fs');
-            const version = process.env.NEW_VERSION;
-            const tag = `v${version}`;
-            const apkPath = 'app/build/outputs/apk/debug/app-debug.apk';
+            const tag = process.env.TAG;
+            const version = process.env.VERSION;
+            const versionCode = process.env.VERSION_CODE;
+            const apkPath = 'app/build/outputs/apk/release/app-release.apk';
+            const assetName = `reolink-tv-${tag}.apk`;
+            const body = `Android-Version-Code: ${versionCode}\nAndroid-Version-Name: ${version}\n`;
 
-            const release = await github.rest.repos.createRelease({
+            // Reuse an existing release for the tag if present (idempotent), or
+            // create a new draft release. The versionCode is published in the
+            // release body — the app reads it from here.
+            let release;
+            try {
+              const { data } = await github.rest.repos.getReleaseByTag({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                tag,
+              });
+              release = data;
+              if (!(release.body || '').includes('Android-Version-Code:')) {
+                await github.rest.repos.updateRelease({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  release_id: release.id,
+                  body,
+                });
+                release = (await github.rest.repos.getReleaseByTag({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  tag,
+                })).data;
+              }
+              core.notice(`Reusing existing release for ${tag}`);
+            } catch (err) {
+              if (err.status === 404) {
+                const { data } = await github.rest.repos.createRelease({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  tag_name: tag,
+                  name: tag,
+                  draft: true,
+                  body,
+                });
+                release = data;
+              } else {
+                throw err;
+              }
+            }
+
+            const existingAssets = release.assets || [];
+            if (!existingAssets.some((a) => a.name === assetName)) {
+              const apk = fs.readFileSync(apkPath);
+              await github.rest.repos.uploadReleaseAsset({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                release_id: release.id,
+                name: assetName,
+                data: apk,
+                headers: {
+                  'content-type': 'application/vnd.android.package-archive',
+                },
+              });
+              core.notice(`Uploaded ${assetName}`);
+            } else {
+              core.notice(`Asset ${assetName} already present, skipping upload`);
+            }
+
+            core.setOutput('release_url', release.html_url);
+            core.notice(`Draft release ${tag} ready at ${release.html_url}`);
+
+      - name: Validate release consistency
+        uses: actions/github-script@v7
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+          VERSION: ${{ steps.version.outputs.version }}
+          VERSION_CODE: ${{ steps.version.outputs.version_code }}
+        with:
+          script: |
+            const tag = process.env.TAG;
+            const version = process.env.VERSION;
+            const versionCode = Number(process.env.VERSION_CODE);
+
+            const { data: release } = await github.rest.repos.getReleaseByTag({
               owner: context.repo.owner,
               repo: context.repo.repo,
-              tag_name: tag,
-              name: tag,
-              generate_release_notes: true,
+              tag,
             });
 
-            const apk = fs.readFileSync(apkPath);
-            await github.rest.repos.uploadReleaseAsset({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              release_id: release.data.id,
-              name: 'app-debug.apk',
-              data: apk,
-              headers: {
-                'content-type': 'application/vnd.android.package-archive',
-              },
-            });
+            const fail = (msg) => { core.setFailed(msg); throw new Error(msg); };
 
-            core.setOutput('release_url', release.data.html_url);
-            core.notice(`Published ${tag} with asset app-debug.apk`);
+            // Release body must publish the versionCode and versionName.
+            const body = release.body || '';
+            const codeMatch = body.match(/Android-Version-Code:\s*(\d+)/);
+            const nameMatch = body.match(/Android-Version-Name:\s*(\S+)/);
+            if (!codeMatch) fail(`release body is missing Android-Version-Code`);
+            if (Number(codeMatch[1]) !== versionCode) {
+              fail(`release body versionCode ${codeMatch[1]} != expected ${versionCode}`);
+            }
+            if (!nameMatch || nameMatch[1] !== version) {
+              fail(`release body versionName does not match tag ${tag}`);
+            }
+
+            // Exactly one APK asset with the deterministic name and a digest.
+            const apks = (release.assets || []).filter((a) => (a.name || '').endsWith('.apk'));
+            if (apks.length !== 1) fail(`expected exactly one APK asset, found ${apks.length}`);
+            const expectedName = `reolink-tv-${tag}.apk`;
+            if (apks[0].name !== expectedName) fail(`unexpected asset name: ${apks[0].name}`);
+            const digest = (apks[0].digest || '').toLowerCase();
+            if (!digest.startsWith('sha256:')) fail(`APK asset is missing its SHA-256 digest`);
+
+            core.notice(
+              `release ${tag} is consistent: ${apks[0].name} (versionCode ${versionCode}, ${digest})`
+            );

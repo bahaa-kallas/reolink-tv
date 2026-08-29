@@ -20,7 +20,6 @@ import com.reolinktv.core.logging.CompositeLogger
 import com.reolinktv.core.logging.Logger
 import com.reolinktv.core.reconcile.RefreshCamerasUseCase
 import com.reolinktv.core.update.AppReleaseProvider
-import com.reolinktv.core.update.CheckForUpdatesUseCase
 import kotlin.time.Clock
 
 /**
@@ -57,7 +56,6 @@ class AppContainer(context: Context) {
     val refreshCamerasUseCase = RefreshCamerasUseCase(discovery, cameraRepository, clock)
     val connectCameraUseCase = ConnectCameraUseCase(cameraRepository, credentialStore, cameraController)
 
-    val checkForUpdatesUseCase = CheckForUpdatesUseCase(releaseProvider, logger)
     val apkInstaller = ApkInstaller(context)
 
     private companion object {

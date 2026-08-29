@@ -3,7 +3,6 @@ package com.reolinktv.app.ui.updates
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -16,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircle
@@ -24,6 +22,7 @@ import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Error
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -31,13 +30,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
@@ -46,15 +41,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.reolinktv.app.R
 import com.reolinktv.app.ui.components.InfoBanner
 import com.reolinktv.app.ui.components.RadiusMedium
-import com.reolinktv.app.ui.components.SectionLabel
 import com.reolinktv.app.ui.components.StatusBadge
 import com.reolinktv.app.ui.components.TvButton
 import com.reolinktv.app.ui.components.TvContentMaxWidth
 import com.reolinktv.app.ui.components.TvScreen
-import com.reolinktv.app.ui.components.focusHighlight
 import com.reolinktv.app.ui.theme.ErrRed
 import com.reolinktv.app.ui.theme.OkGreen
-import com.reolinktv.app.ui.theme.TextMuted
 import com.reolinktv.app.ui.theme.WarnAmber
 import com.reolinktv.core.update.model.ReleaseInfo
 
@@ -95,36 +87,51 @@ fun UpdatesScreen(
                 TvButton(
                     text = stringResource(R.string.check_for_updates),
                     icon = Icons.Rounded.Refresh,
+                    enabled = when (state.status) {
+                        UpdateStatus.Failed,
+                        UpdateStatus.Idle,
+                        UpdateStatus.UpdateAvailable,
+                        UpdateStatus.UpToDate -> true
+
+                        UpdateStatus.Checking,
+                        UpdateStatus.Downloading,
+                        UpdateStatus.Installing -> false
+                    },
                     onClick = viewModel::check,
                     modifier = Modifier.padding(vertical = 8.dp),
                 )
             }
 
-            when {
-                state.isChecking -> item(key = "checking") {
+            when (state.status) {
+                UpdateStatus.Checking -> item(key = "checking") {
                     CheckingRow(modifier = Modifier.padding(vertical = 12.dp))
                 }
 
-                state.checkError != null -> item(key = "check-error") {
-                    MessageBanner(
-                        text = "${stringResource(R.string.check_failed)}: ${state.checkError}",
-                        color = ErrRed,
-                        icon = Icons.Rounded.Error,
-                        modifier = Modifier.padding(vertical = 8.dp),
+                UpdateStatus.Downloading -> item(key = "downloading") {
+                    DownloadingRow(
+                        progress = state.progress,
+                        modifier = Modifier.padding(vertical = 12.dp),
                     )
                 }
 
-                state.updateAvailable && state.latestRelease != null -> {
-                    val latest = state.latestRelease!!
+                UpdateStatus.UpdateAvailable -> {
                     item(key = "update-available") {
                         UpdateAvailableCard(
-                            release = latest,
+                            release = state.release,
+                            modifier = Modifier.padding(vertical = 8.dp),
+                        )
+                    }
+                    item(key = "install") {
+                        TvButton(
+                            text = stringResource(R.string.install_update),
+                            icon = Icons.Rounded.Download,
+                            onClick = viewModel::install,
                             modifier = Modifier.padding(vertical = 8.dp),
                         )
                     }
                 }
 
-                else -> item(key = "up-to-date") {
+                UpdateStatus.UpToDate -> item(key = "up-to-date") {
                     MessageBanner(
                         text = stringResource(R.string.up_to_date),
                         color = OkGreen,
@@ -132,53 +139,54 @@ fun UpdatesScreen(
                         modifier = Modifier.padding(vertical = 8.dp),
                     )
                 }
-            }
 
-            item(key = "releases-header") {
-                SectionLabel(stringResource(R.string.available_releases))
-            }
-
-            if (state.releases.isEmpty() && !state.isChecking) {
-                item(key = "no-releases") {
-                    Column(modifier = Modifier.padding(vertical = 8.dp)) {
-                        Text(
-                            text = stringResource(R.string.no_releases_found),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
-                        if (state.checkError != null) {
-                            Text(
-                                text = stringResource(R.string.no_releases_hint),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                style = MaterialTheme.typography.bodySmall,
-                            )
-                        }
-                    }
-                }
-            }
-
-            items(state.releases, key = { "release-${it.tag}" }) { release ->
-                ReleaseCard(
-                    release = release,
-                    isInstalling = state.installingTag == release.tag,
-                    progress = state.progress,
-                    onInstall = { viewModel.install(release) },
-                    modifier = Modifier.padding(vertical = 6.dp),
-                )
-            }
-
-            state.installError?.let { error ->
-                item(key = "install-error") {
+                UpdateStatus.Installing -> item(key = "installing") {
                     MessageBanner(
-                        text = "${stringResource(R.string.download_failed)}: $error",
+                        text = stringResource(R.string.installing),
+                        color = WarnAmber,
+                        icon = Icons.Rounded.Info,
+                        modifier = Modifier.padding(vertical = 8.dp),
+                    )
+                }
+
+                UpdateStatus.Failed -> item(key = "failed") {
+                    MessageBanner(
+                        text = stringResource(errorText(state.error)),
                         color = ErrRed,
                         icon = Icons.Rounded.Error,
                         modifier = Modifier.padding(vertical = 8.dp),
                     )
                 }
+
+                UpdateStatus.Idle -> Unit
+            }
+
+            if (state.installPermissionRequired) {
+                item(key = "install-permission") {
+                    Column(modifier = Modifier.padding(vertical = 8.dp)) {
+                        MessageBanner(
+                            text = stringResource(R.string.install_permission_needed),
+                            color = WarnAmber,
+                            icon = Icons.Rounded.Info,
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        TvButton(
+                            text = stringResource(R.string.open_settings),
+                            icon = Icons.Rounded.Settings,
+                            primary = false,
+                            onClick = viewModel::openInstallSettings,
+                        )
+                    }
+                }
             }
         }
     }
+}
+
+private fun errorText(error: UpdateError?): Int = when (error) {
+    UpdateError.VerificationFailed -> R.string.verification_failed
+    UpdateError.InvalidApk -> R.string.invalid_update
+    else -> R.string.update_network_error
 }
 
 @Composable
@@ -237,15 +245,32 @@ private fun CheckingRow(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun UpdateAvailableCard(release: ReleaseInfo, modifier: Modifier = Modifier) {
+private fun DownloadingRow(progress: Float?, modifier: Modifier = Modifier) {
+    Column(modifier = modifier) {
+        Text(
+            text = stringResource(R.string.downloading_update),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(10.dp))
+        if (progress != null) {
+            LinearProgressIndicator(
+                progress = { progress },
+                modifier = Modifier.fillMaxWidth(),
+            )
+        } else {
+            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+        }
+    }
+}
+
+@Composable
+private fun UpdateAvailableCard(release: ReleaseInfo?, modifier: Modifier = Modifier) {
     Column(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(RadiusMedium))
-            .background(
-                OkGreen.copy(alpha = 0.10f),
-                RoundedCornerShape(RadiusMedium),
-            )
+            .background(OkGreen.copy(alpha = 0.10f), RoundedCornerShape(RadiusMedium))
             .border(
                 width = 1.dp,
                 color = OkGreen.copy(alpha = 0.45f),
@@ -258,19 +283,21 @@ private fun UpdateAvailableCard(release: ReleaseInfo, modifier: Modifier = Modif
             color = OkGreen,
             icon = Icons.Rounded.CheckCircle,
         )
-        Spacer(Modifier.height(10.dp))
-        Text(
-            text = release.tag,
-            style = MaterialTheme.typography.titleLarge,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
-        if (release.notes.isNotBlank()) {
-            Spacer(Modifier.height(6.dp))
+        if (release != null) {
+            Spacer(Modifier.height(10.dp))
             Text(
-                text = release.notes,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                text = release.tag,
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onSurface,
             )
+            if (release.notes.isNotBlank()) {
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = release.notes,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 }
@@ -302,77 +329,5 @@ private fun MessageBanner(
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurface,
         )
-    }
-}
-
-@Composable
-private fun ReleaseCard(
-    release: ReleaseInfo,
-    isInstalling: Boolean,
-    progress: Float?,
-    onInstall: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    var focused by remember { mutableStateOf(false) }
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .onFocusChanged { focused = it.isFocused }
-            .clickable(enabled = !isInstalling, onClick = onInstall)
-            .focusHighlight(focused = focused, cornerRadius = RadiusMedium, scale = 1.02f)
-            .clip(RoundedCornerShape(RadiusMedium))
-            .background(
-                if (focused) MaterialTheme.colorScheme.surfaceContainerHigh
-                else MaterialTheme.colorScheme.surfaceContainer,
-            )
-            .padding(horizontal = 20.dp, vertical = 16.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(modifier = Modifier.weight(1f)) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Text(
-                        text = release.tag,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    if (release.prerelease) {
-                        StatusBadge(text = "pre-release", color = WarnAmber)
-                    }
-                }
-                if (release.notes.isNotBlank()) {
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        text = release.notes,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-            Spacer(Modifier.size(12.dp))
-            if (isInstalling) {
-                StatusBadge(
-                    text = stringResource(R.string.installing),
-                    color = TextMuted,
-                    icon = Icons.Rounded.Download,
-                )
-            } else {
-                StatusBadge(
-                    text = stringResource(R.string.install),
-                    color = MaterialTheme.colorScheme.primary,
-                    icon = Icons.Rounded.Download,
-                )
-            }
-        }
-        if (isInstalling && progress != null) {
-            LinearProgressIndicator(
-                progress = { progress },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 12.dp),
-            )
-        }
     }
 }

@@ -30,7 +30,7 @@ rootProject.name = "reolink-tv"
 include(":app")
 include(":core")
 include(":adapters:discovery-reolink")
+include(":adapters:discovery-onvif")
 include(":adapters:persistence-android")
-include(":adapters:credentials-android")
 include(":adapters:video-android")
 include(":adapters:updates-github")

@@ -1,5 +1,6 @@
 plugins {
     id("reolink.jvm.library")
+    `java-test-fixtures`
 }
 
 dependencies {

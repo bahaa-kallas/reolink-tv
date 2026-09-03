@@ -13,6 +13,10 @@ It is optimized for the Reolink **RLC-520A** on a home network.
 ## Features
 
 - Automatic LAN discovery (Reolink UDP broadcast — no IP / RTSP URL / UID entry required).
+- Configurable discovery protocol: **Reolink** (native UDP broadcast) or **ONVIF**
+  (WS-Discovery, unauthenticated — e.g. a go2rtc server), chosen in Settings.
+- Per-camera stream quality: sub/main for Reolink, lowest-profile-first for ONVIF,
+  with a tile button to switch (defaults to the lowest each session).
 - Camera wall with adaptive layout (1 / 2 / 3 / 4+ cameras).
 - D-pad navigation (TV) and touch (phone) with a clear focus indicator.
 - Only the focused camera has audio; OK/Select (or tap) toggles mute.
@@ -36,8 +40,8 @@ Ports & Adapters (hexagonal). Manual DI only — no Hilt/Dagger/Koin.
 :app                          Android composition root + Compose UI
 :core                         PURE Kotlin — no Android, no IO, no coroutines-for-IO
 :adapters:discovery-reolink   UDP broadcast discovery (ports 2000/3000) — plain JVM
-:adapters:persistence-android DataStore + kotlinx.serialization
-:adapters:credentials-android Android Keystore (AES/GCM) + DataStore
+:adapters:discovery-onvif     ONVIF WS-Discovery + SOAP client — plain JVM
+:adapters:persistence-android DataStore + serialization + Keystore (cameras, credentials, settings)
 :adapters:video-android       Media3/ExoPlayer RTSP
 :adapters:updates-github      GitHub releases API + APK download — plain JVM
 ```
@@ -55,8 +59,18 @@ Ports & Adapters (hexagonal). Manual DI only — no Hilt/Dagger/Koin.
   in original order.
 - `ConnectCameraUseCase` — walks that order, persists the winning credential, and returns a
   typed outcome (`Connected` / `AuthenticationFailed` / `ConnectionFailed` / `NoCredentials`).
+- `CameraAuth` — a camera declares whether it needs credentials (`Open` vs
+  `CredentialsRequired`); the credential walk only runs for the latter. Auth is a property of
+  the camera, not the discovery protocol.
+- Streams — a camera carries its own ordered (lowest-first) playable stream list, produced by
+  the discovery adapter. URLs are credential-free; the video adapter injects credentials at
+  play time. `core` has no knowledge of the concrete discovery protocols.
 
-## Discovery protocol (owned by the discovery adapter)
+## Discovery protocol (owned by the discovery adapters)
+
+The active protocol is chosen in Settings and routed by `DiscoveryRouter`.
+
+**Reolink**
 
 - Send `AA AA 00 00` to `<broadcast>:2000`.
 - The camera replies with a 388-byte datagram on UDP port 3000.
@@ -70,6 +84,18 @@ Ports & Adapters (hexagonal). Manual DI only — no Hilt/Dagger/Koin.
   | 164    | 32   | MAC (`cMac`) |
   | 196    | 32   | model (`cMouduleType`) |
   | 228    | 32   | UID |
+
+**ONVIF**
+
+- WS-Discovery `Probe` multicast to `239.255.255.250:3702`; devices reply with a
+  `ProbeMatch` carrying `XAddrs` (device service URL) and a device UUID.
+- `OnvifApiClient` (unauthenticated SOAP) resolves each device: `GetDeviceInformation`,
+  `GetCapabilities`, `GetProfiles`, `GetVideoEncoderConfigurations`, `GetStreamUri`.
+- Profiles are grouped by video source — each video source is one camera, its
+  profiles become the ordered (lowest-first) stream list. A go2rtc server presents
+  itself as one device with one video source per stream.
+- Camera identity = device UUID + video-source token. ONVIF servers that require
+  WS-Security authentication are not supported.
 
 ## Build
 

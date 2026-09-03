@@ -1,4 +1,4 @@
-package com.reolinktv.adapter.persistence
+package com.reolinktv.adapter.persistence.cameras
 
 import android.content.Context
 import androidx.datastore.preferences.core.edit

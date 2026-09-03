@@ -1,4 +1,4 @@
-package com.reolinktv.adapter.credentials
+package com.reolinktv.adapter.persistence.credentials
 
 import android.content.Context
 import androidx.datastore.preferences.core.edit

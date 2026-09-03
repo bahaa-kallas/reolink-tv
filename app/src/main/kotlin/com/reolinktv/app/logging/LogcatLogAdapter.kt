@@ -1,11 +1,13 @@
 package com.reolinktv.app.logging
 
 import android.util.Log
+import com.reolinktv.core.logging.LogObserver
 import com.reolinktv.core.logging.model.LogEntry
 import com.reolinktv.core.logging.model.LogLevel
-import com.reolinktv.core.logging.LogObserver
 
-/** Console adapter: forwards log entries to the platform logcat. */
+/**
+ * Console adapter: forwards log entries to the platform logcat.
+ */
 class LogcatLogAdapter : LogObserver {
 
     override fun onLog(entry: LogEntry) {

@@ -7,16 +7,15 @@ object RtspStreams {
 
     const val RTSP_PORT = 554
 
-    private const val STREAM_PATH = "/h264Preview_01_sub"
-
-    /** Builds the RTSP URL for a Reolink camera's sub (low-resolution) stream. */
-    fun streamUrl(ip: String, credential: CredentialPair): String {
+    /**
+     * Returns a playable RTSP URL. When [credential] is null (an open camera)
+     * the URL is returned unchanged; otherwise the username/password is injected
+     * into the URL's userinfo.
+     */
+    fun withCredentials(url: String, credential: CredentialPair?): String {
+        if (credential == null) return url
         val user = URLEncoder.encode(credential.username, Charsets.UTF_8.name())
         val pass = URLEncoder.encode(credential.password, Charsets.UTF_8.name())
-        return "rtsp://$user:$pass@$ip:$RTSP_PORT$STREAM_PATH"
+        return url.replaceFirst("rtsp://", "rtsp://$user:$pass@")
     }
-
-    /** Credential-free URL for logging only — never contains username/password. */
-    fun streamUrlForLogging(ip: String): String =
-        "rtsp://$ip:$RTSP_PORT$STREAM_PATH"
 }

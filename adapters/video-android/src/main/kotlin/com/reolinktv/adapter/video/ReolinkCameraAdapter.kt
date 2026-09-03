@@ -12,6 +12,7 @@ import com.reolinktv.core.camera.CameraController
 import com.reolinktv.core.camera.model.CameraId
 import com.reolinktv.core.camera.model.CameraRecord
 import com.reolinktv.core.camera.model.ConnectionAttemptResult
+import com.reolinktv.core.camera.model.StreamUrl
 import com.reolinktv.core.credentials.CredentialPair
 import com.reolinktv.core.logging.Logger
 import com.reolinktv.core.reconcile.model.CameraPresence
@@ -39,23 +40,32 @@ class ReolinkCameraAdapter(
 
     private val appContext = context.applicationContext
     private val players = ConcurrentHashMap<CameraId, ExoPlayer>()
+    private val credentials = ConcurrentHashMap<CameraId, CredentialPair?>()
     private val listeners = CopyOnWriteArrayList<(CameraId, ConnectionStatus) -> Unit>()
 
-    override suspend fun connect(camera: CameraRecord, credential: CredentialPair): ConnectionAttemptResult {
+    override suspend fun connect(
+        camera: CameraRecord,
+        credential: CredentialPair?,
+        stream: StreamUrl,
+    ): ConnectionAttemptResult {
         val presence = camera.presence as? CameraPresence.Online
             ?: return ConnectionAttemptResult.ConnectionFailed("no known IP")
 
-        logger.info(
-            TAG,
-            "connecting ${camera.id.value} at ${presence.ip} " +
-                "(${RtspStreams.streamUrlForLogging(presence.ip)}) using credential ${credential.id}",
-        )
+        logger.info(TAG, "connecting ${camera.id.value} at ${presence.ip} (${stream.label})")
 
+        credentials[camera.id] = credential
         val player = players[camera.id] ?: createPlayer().also { players[camera.id] = it }
         notify(camera.id, ConnectionStatus.Connecting)
 
         return try {
-            player.setMediaItem(MediaItem.fromUri(RtspStreams.streamUrl(presence.ip, credential)))
+            player.setMediaItem(
+                MediaItem.fromUri(
+                    RtspStreams.withCredentials(
+                        stream.url,
+                        credential
+                    )
+                )
+            )
             player.prepare()
             player.playWhenReady = true
 
@@ -84,6 +94,21 @@ class ReolinkCameraAdapter(
             release(camera.id)
             ConnectionAttemptResult.ConnectionFailed(e.message ?: e.javaClass.simpleName)
         }
+    }
+
+    override suspend fun switchStream(cameraId: CameraId, stream: StreamUrl) {
+        val player = players[cameraId] ?: return
+        logger.info(TAG, "switching ${cameraId.value} to ${stream.label}")
+        player.setMediaItem(
+            MediaItem.fromUri(
+                RtspStreams.withCredentials(
+                    stream.url,
+                    credentials[cameraId]
+                )
+            )
+        )
+        player.prepare()
+        player.playWhenReady = true
     }
 
     override suspend fun disconnect(cameraId: CameraId) {

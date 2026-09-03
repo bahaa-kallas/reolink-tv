@@ -1,5 +1,7 @@
 package com.reolinktv.adapter.discovery
 
+import com.reolinktv.core.camera.model.CameraAuth
+import com.reolinktv.core.camera.model.StreamUrl
 import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
@@ -28,6 +30,11 @@ class NetScanParserSpec : StringSpec({
         discovered.ip shouldBe "192.168.1.3"
         discovered.displayName shouldBe "RLC-520A"
         discovered.macAddress shouldBe "EC:71:DB:74:A5:FD"
+        discovered.auth shouldBe CameraAuth.CredentialsRequired
+        discovered.streams shouldBe listOf(
+            StreamUrl("Low", "rtsp://192.168.1.3:554/h264Preview_01_sub"),
+            StreamUrl("High", "rtsp://192.168.1.3:554/h264Preview_01_main"),
+        )
     }
 
     "rejects a reply of the wrong length" {

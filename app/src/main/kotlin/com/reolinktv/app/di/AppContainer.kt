@@ -1,9 +1,12 @@
 package com.reolinktv.app.di
 
 import android.content.Context
-import com.reolinktv.adapter.credentials.AndroidSecureCredentialStore
 import com.reolinktv.adapter.discovery.ReolinkUdpDiscoveryAdapter
-import com.reolinktv.adapter.persistence.AndroidCameraRepository
+import com.reolinktv.adapter.onvif.OnvifApiClient
+import com.reolinktv.adapter.onvif.OnvifDiscoveryAdapter
+import com.reolinktv.adapter.persistence.cameras.AndroidCameraRepository
+import com.reolinktv.adapter.persistence.credentials.AndroidSecureCredentialStore
+import com.reolinktv.adapter.persistence.settings.AndroidDiscoveryProtocolStore
 import com.reolinktv.adapter.updates.GitHubAppReleaseProvider
 import com.reolinktv.adapter.video.ReolinkCameraAdapter
 import com.reolinktv.adapter.video.player.VideoPlayerProvider
@@ -43,7 +46,13 @@ class AppContainer(context: Context) {
 
     val cameraRepository: CameraRepository = AndroidCameraRepository(context)
     val credentialStore: CredentialStore = AndroidSecureCredentialStore(context)
-    val discovery: CameraDiscoveryPort = ReolinkUdpDiscoveryAdapter(logger = logger)
+    val discoveryProtocolStore = AndroidDiscoveryProtocolStore(context)
+
+    val reolinkDiscovery: CameraDiscoveryPort = ReolinkUdpDiscoveryAdapter(logger = logger)
+    val onvifDiscovery: CameraDiscoveryPort =
+        OnvifDiscoveryAdapter(apiClient = OnvifApiClient(), logger = logger)
+    val discovery: CameraDiscoveryPort =
+        DiscoveryRouter(reolinkDiscovery, onvifDiscovery, discoveryProtocolStore)
 
     val reolinkCameraAdapter = ReolinkCameraAdapter(context, logger)
 

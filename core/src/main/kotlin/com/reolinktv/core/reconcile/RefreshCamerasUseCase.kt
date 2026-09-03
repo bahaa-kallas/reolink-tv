@@ -3,14 +3,12 @@ package com.reolinktv.core.reconcile
 import com.reolinktv.core.camera.CameraDiscoveryPort
 import com.reolinktv.core.camera.CameraRepository
 import com.reolinktv.core.camera.model.CameraId
-import com.reolinktv.core.reconcile.model.CameraPresence
 import com.reolinktv.core.camera.model.CameraRecord
-import com.reolinktv.core.reconcile.model.ConnectionStatus
 import com.reolinktv.core.camera.model.DiscoveredCamera
+import com.reolinktv.core.reconcile.model.CameraPresence
+import com.reolinktv.core.reconcile.model.ConnectionStatus
 import com.reolinktv.core.reconcile.model.ReconciliationEvent
 import com.reolinktv.core.reconcile.model.ReconciliationResult
-import kotlin.collections.forEach
-import kotlin.collections.iterator
 import kotlin.time.Clock
 import kotlin.time.Instant
 
@@ -73,6 +71,8 @@ class RefreshCamerasUseCase(
                     model = camera.model ?: existing.model,
                     macAddress = camera.macAddress ?: existing.macAddress,
                     presence = CameraPresence.Online(camera.ip, camera.port, now),
+                    auth = camera.auth,
+                    streams = camera.streams,
                 )
                 events += ReconciliationEvent.CameraReturnedOnline(camera.id)
                 continue
@@ -89,6 +89,8 @@ class RefreshCamerasUseCase(
                 model = camera.model ?: existing.model,
                 macAddress = camera.macAddress ?: existing.macAddress,
                 presence = CameraPresence.Online(camera.ip, camera.port, now),
+                auth = camera.auth,
+                streams = camera.streams,
             )
         }
 
@@ -114,5 +116,7 @@ class RefreshCamerasUseCase(
             presence = CameraPresence.Online(camera.ip, camera.port, now),
             connection = ConnectionStatus.Disconnected,
             workingCredentialId = null,
+            auth = camera.auth,
+            streams = camera.streams,
         )
 }

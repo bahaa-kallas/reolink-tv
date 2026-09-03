@@ -18,6 +18,9 @@
     <string name="settings">Settings</string>
     <string name="credentials">Credentials</string>
     <string name="cameras">Cameras</string>
+    <string name="discovery_protocol">Discovery protocol</string>
+    <string name="discovery_reolink">Reolink</string>
+    <string name="discovery_onvif">ONVIF</string>
     <string name="language">Language</string>
     <string name="diagnostics">Diagnostics</string>
     <string name="rediscover">Rediscover cameras</string>

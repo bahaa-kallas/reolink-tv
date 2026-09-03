@@ -28,11 +28,12 @@ fun ReolinkTvApp(container: AppContainer) {
             connectUseCase = container.connectCameraUseCase,
             cameraController = container.cameraController,
             videoPlayerProvider = container.videoPlayerProvider,
+            protocolStore = container.discoveryProtocolStore,
             logger = container.logger,
         )
     }
     val settingsViewModel: SettingsViewModel = viewModel {
-        SettingsViewModel(container.credentialStore)
+        SettingsViewModel(container.credentialStore, container.discoveryProtocolStore)
     }
     val updatesViewModel: UpdatesViewModel = viewModel {
         UpdatesViewModel(
@@ -56,6 +57,7 @@ fun ReolinkTvApp(container: AppContainer) {
             currentLanguage = LanguageManager.current(),
             logFilePath = container.fileLog.logFilePath,
             onLanguageSelected = { LanguageManager.set(it) },
+            onDiscoveryProtocolChanged = { wallViewModel.rediscover() },
             onRediscover = {
                 wallViewModel.rediscover()
                 screen = Screen.WALL.name

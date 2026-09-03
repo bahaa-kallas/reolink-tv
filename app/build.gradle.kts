@@ -42,8 +42,8 @@ android {
 dependencies {
     implementation(project(":core"))
     implementation(project(":adapters:discovery-reolink"))
+    implementation(project(":adapters:discovery-onvif"))
     implementation(project(":adapters:persistence-android"))
-    implementation(project(":adapters:credentials-android"))
     implementation(project(":adapters:video-android"))
     implementation(project(":adapters:updates-github"))
 

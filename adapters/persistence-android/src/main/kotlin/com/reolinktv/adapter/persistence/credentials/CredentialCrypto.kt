@@ -1,13 +1,13 @@
-package com.reolinktv.adapter.credentials
+package com.reolinktv.adapter.persistence.credentials
 
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import java.security.KeyStore
+import java.util.Base64
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
-import java.util.Base64
 
 /**
  * AES/GCM encryption backed by an Android Keystore key. The key never leaves

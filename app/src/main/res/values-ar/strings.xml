@@ -18,6 +18,9 @@
     <string name="settings">الإعدادات</string>
     <string name="credentials">بيانات الدخول</string>
     <string name="cameras">الكاميرات</string>
+    <string name="discovery_protocol">بروتوكول الاكتشاف</string>
+    <string name="discovery_reolink">Reolink</string>
+    <string name="discovery_onvif">ONVIF</string>
     <string name="language">اللغة</string>
     <string name="diagnostics">التشخيصات</string>
     <string name="rediscover">إعادة البحث عن الكاميرات</string>

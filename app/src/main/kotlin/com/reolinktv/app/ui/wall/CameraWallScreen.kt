@@ -131,6 +131,7 @@ fun CameraWallScreen(
                                 muted = false
                             }
                         },
+                        onToggleQuality = { viewModel.toggleQuality(id) },
                         modifier = Modifier
                             .fillMaxSize()
                             .padding(
@@ -168,6 +169,7 @@ fun CameraWallScreen(
                                         muted = false
                                     }
                                 },
+                                onToggleQuality = { viewModel.toggleQuality(id) },
                                 modifier = Modifier.aspectRatio(16f / 9f),
                             )
                         }
@@ -243,6 +245,7 @@ private fun CameraTile(
     muted: Boolean,
     onFocused: () -> Unit,
     onClick: () -> Unit,
+    onToggleQuality: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val status = tileStatus(tile)
@@ -288,6 +291,15 @@ private fun CameraTile(
                             .align(Alignment.TopEnd)
                             .padding(12.dp)
                             .size(22.dp),
+                    )
+                }
+                if (tile.record.streams.size > 1) {
+                    QualityChip(
+                        label = tile.record.streams.getOrNull(tile.selectedStreamIndex)?.label.orEmpty(),
+                        onClick = onToggleQuality,
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(12.dp),
                     )
                 }
             } else {
@@ -448,6 +460,26 @@ private fun VideoSurface(player: Player) {
         },
         update = { it.player = player },
     )
+}
+
+@Composable
+private fun QualityChip(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier
+            .clip(RoundedCornerShape(RadiusPill))
+            .background(Color.Black.copy(alpha = 0.60f))
+            .border(1.dp, Color.White.copy(alpha = 0.35f), RoundedCornerShape(RadiusPill))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Text(
+            text = label,
+            color = Color.White,
+            style = MaterialTheme.typography.labelMedium,
+        )
+    }
 }
 
 

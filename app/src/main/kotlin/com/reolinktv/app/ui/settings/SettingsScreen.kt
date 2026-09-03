@@ -15,6 +15,7 @@ import androidx.compose.material.icons.rounded.Build
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.Radar
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material3.AlertDialog
@@ -33,6 +34,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.reolinktv.adapter.persistence.settings.DiscoveryProtocol
 import com.reolinktv.app.LanguageManager
 import com.reolinktv.app.R
 import com.reolinktv.app.ui.components.CheckMark
@@ -48,6 +50,7 @@ fun SettingsScreen(
     currentLanguage: String,
     logFilePath: String?,
     onLanguageSelected: (String) -> Unit,
+    onDiscoveryProtocolChanged: () -> Unit,
     onRediscover: () -> Unit,
     onOpenLogs: () -> Unit,
     onOpenUpdates: () -> Unit,
@@ -56,6 +59,7 @@ fun SettingsScreen(
     BackHandler(onBack = onBack)
 
     val credentials by viewModel.credentials.collectAsStateWithLifecycle()
+    val protocol by viewModel.protocol.collectAsStateWithLifecycle()
     var editing by remember { mutableStateOf<CredentialPair?>(null) }
     var showAddDialog by remember { mutableStateOf(false) }
 
@@ -119,6 +123,36 @@ fun SettingsScreen(
                     title = stringResource(R.string.rediscover),
                     icon = Icons.Rounded.Refresh,
                     onClick = onRediscover,
+                )
+            }
+
+            item(key = "discovery-header") {
+                SectionLabel(stringResource(R.string.discovery_protocol))
+            }
+            item(key = "discovery-reolink") {
+                TvListItem(
+                    title = stringResource(R.string.discovery_reolink),
+                    icon = Icons.Rounded.Radar,
+                    onClick = {
+                        viewModel.setProtocol(DiscoveryProtocol.REOLINK)
+                        onDiscoveryProtocolChanged()
+                    },
+                    trailing = {
+                        if (protocol == DiscoveryProtocol.REOLINK) CheckMark()
+                    },
+                )
+            }
+            item(key = "discovery-onvif") {
+                TvListItem(
+                    title = stringResource(R.string.discovery_onvif),
+                    icon = Icons.Rounded.Radar,
+                    onClick = {
+                        viewModel.setProtocol(DiscoveryProtocol.ONVIF)
+                        onDiscoveryProtocolChanged()
+                    },
+                    trailing = {
+                        if (protocol == DiscoveryProtocol.ONVIF) CheckMark()
+                    },
                 )
             }
 

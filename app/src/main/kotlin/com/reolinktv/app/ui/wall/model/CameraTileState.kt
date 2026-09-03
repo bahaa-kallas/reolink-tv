@@ -6,4 +6,5 @@ import com.reolinktv.core.reconcile.model.ConnectionStatus
 data class CameraTileState(
     val record: CameraRecord,
     val connection: ConnectionStatus = ConnectionStatus.Disconnected,
+    val selectedStreamIndex: Int = 0,
 )
